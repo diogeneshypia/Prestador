@@ -47,6 +47,7 @@ class Contact {
     this.whatsapp,
     this.email,
     this.address,
+    this.zipCode,
     this.mapLink,
     this.notes,
     required this.type,
@@ -61,6 +62,7 @@ class Contact {
   final String? whatsapp;
   final String? email;
   final String? address;
+  final String? zipCode;
   final String? mapLink;
   final String? notes;
   final String type;
@@ -75,6 +77,7 @@ class Contact {
     String? whatsapp,
     String? email,
     String? address,
+    String? zipCode,
     String? mapLink,
     String? notes,
     String? type,
@@ -89,6 +92,7 @@ class Contact {
       whatsapp: whatsapp ?? this.whatsapp,
       email: email ?? this.email,
       address: address ?? this.address,
+      zipCode: zipCode ?? this.zipCode,
       mapLink: mapLink ?? this.mapLink,
       notes: notes ?? this.notes,
       type: type ?? this.type,
@@ -105,6 +109,7 @@ class Contact {
     'whatsapp': whatsapp,
     'email': email,
     'address': address,
+    'zip_code': zipCode,
     'map_link': mapLink,
     'notes': notes,
     'type': type,
@@ -120,6 +125,7 @@ class Contact {
     whatsapp: map['whatsapp'] as String?,
     email: map['email'] as String?,
     address: map['address'] as String?,
+    zipCode: map['zip_code'] as String?,
     mapLink: map['map_link'] as String?,
     notes: map['notes'] as String?,
     type: (map['type'] as String?) ?? 'cliente',
@@ -451,6 +457,7 @@ class WorkOrder {
     this.phone,
     this.whatsapp,
     this.serviceAddress,
+    this.zipCode,
     this.mapLink,
     required this.problemDescription,
     required this.services,
@@ -486,6 +493,7 @@ class WorkOrder {
   final String? phone;
   final String? whatsapp;
   final String? serviceAddress;
+  final String? zipCode;
   final String? mapLink;
   final String problemDescription;
   final List<WorkOrderService> services;
@@ -535,6 +543,7 @@ class WorkOrder {
     String? phone,
     String? whatsapp,
     String? serviceAddress,
+    String? zipCode,
     String? mapLink,
     String? problemDescription,
     List<WorkOrderService>? services,
@@ -570,6 +579,7 @@ class WorkOrder {
       phone: phone ?? this.phone,
       whatsapp: whatsapp ?? this.whatsapp,
       serviceAddress: serviceAddress ?? this.serviceAddress,
+      zipCode: zipCode ?? this.zipCode,
       mapLink: mapLink ?? this.mapLink,
       problemDescription: problemDescription ?? this.problemDescription,
       services: services ?? this.services,
@@ -608,6 +618,7 @@ class WorkOrder {
     'phone': phone,
     'whatsapp': whatsapp,
     'service_address': serviceAddress,
+    'zip_code': zipCode,
     'map_link': mapLink,
     'problem_description': problemDescription,
     'services_json': _encodeList(services),
@@ -644,6 +655,7 @@ class WorkOrder {
     phone: map['phone'] as String?,
     whatsapp: map['whatsapp'] as String?,
     serviceAddress: map['service_address'] as String?,
+    zipCode: map['zip_code'] as String?,
     mapLink: map['map_link'] as String?,
     problemDescription: (map['problem_description'] as String?) ?? '',
     services: _decodeList(
@@ -680,6 +692,7 @@ class ScheduledVisit {
     this.phone,
     this.whatsapp,
     this.address,
+    this.zipCode,
     this.mapLink,
     required this.serviceType,
     required this.description,
@@ -694,6 +707,7 @@ class ScheduledVisit {
   final String? phone;
   final String? whatsapp;
   final String? address;
+  final String? zipCode;
   final String? mapLink;
   final String serviceType;
   final String description;
@@ -708,6 +722,7 @@ class ScheduledVisit {
     String? phone,
     String? whatsapp,
     String? address,
+    String? zipCode,
     String? mapLink,
     String? serviceType,
     String? description,
@@ -722,6 +737,7 @@ class ScheduledVisit {
       phone: phone ?? this.phone,
       whatsapp: whatsapp ?? this.whatsapp,
       address: address ?? this.address,
+      zipCode: zipCode ?? this.zipCode,
       mapLink: mapLink ?? this.mapLink,
       serviceType: serviceType ?? this.serviceType,
       description: description ?? this.description,
@@ -738,6 +754,7 @@ class ScheduledVisit {
     'phone': phone,
     'whatsapp': whatsapp,
     'address': address,
+    'zip_code': zipCode,
     'map_link': mapLink,
     'service_type': serviceType,
     'description': description,
@@ -753,6 +770,7 @@ class ScheduledVisit {
     phone: map['phone'] as String?,
     whatsapp: map['whatsapp'] as String?,
     address: map['address'] as String?,
+    zipCode: map['zip_code'] as String?,
     mapLink: map['map_link'] as String?,
     serviceType: (map['service_type'] as String?) ?? '',
     description: (map['description'] as String?) ?? '',
@@ -924,6 +942,7 @@ class CompanySettings {
     this.whatsapp,
     this.email,
     this.address,
+    this.zipCode,
     this.mapLink,
     this.logoPath,
     this.legalNotes,
@@ -945,6 +964,7 @@ class CompanySettings {
   final String? whatsapp;
   final String? email;
   final String? address;
+  final String? zipCode;
   final String? mapLink;
   final String? logoPath;
   final String? legalNotes;
@@ -966,6 +986,7 @@ class CompanySettings {
     String? whatsapp,
     String? email,
     String? address,
+    String? zipCode,
     String? mapLink,
     String? logoPath,
     String? legalNotes,
@@ -987,6 +1008,7 @@ class CompanySettings {
       whatsapp: whatsapp ?? this.whatsapp,
       email: email ?? this.email,
       address: address ?? this.address,
+      zipCode: zipCode ?? this.zipCode,
       mapLink: mapLink ?? this.mapLink,
       logoPath: logoPath ?? this.logoPath,
       legalNotes: legalNotes ?? this.legalNotes,
@@ -1010,6 +1032,7 @@ class CompanySettings {
     'whatsapp': whatsapp,
     'email': email,
     'address': address,
+    'zip_code': zipCode,
     'map_link': mapLink,
     'logo_path': logoPath,
     'legal_notes': legalNotes,
@@ -1032,6 +1055,7 @@ class CompanySettings {
     whatsapp: map['whatsapp'] as String?,
     email: map['email'] as String?,
     address: map['address'] as String?,
+    zipCode: map['zip_code'] as String?,
     mapLink: map['map_link'] as String?,
     logoPath: map['logo_path'] as String?,
     legalNotes: map['legal_notes'] as String?,

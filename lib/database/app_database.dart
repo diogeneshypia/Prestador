@@ -7,7 +7,7 @@ class AppDatabase {
   static final AppDatabase instance = AppDatabase._();
 
   static const _databaseName = 'servicopro_os.db';
-  static const _databaseVersion = 2;
+  static const _databaseVersion = 3;
 
   Database? _database;
 
@@ -36,6 +36,7 @@ class AppDatabase {
         whatsapp TEXT,
         email TEXT,
         address TEXT,
+        zip_code TEXT,
         map_link TEXT,
         notes TEXT,
         type TEXT NOT NULL,
@@ -102,6 +103,7 @@ class AppDatabase {
         phone TEXT,
         whatsapp TEXT,
         service_address TEXT,
+        zip_code TEXT,
         map_link TEXT,
         problem_description TEXT NOT NULL,
         services_json TEXT NOT NULL,
@@ -133,6 +135,7 @@ class AppDatabase {
         phone TEXT,
         whatsapp TEXT,
         address TEXT,
+        zip_code TEXT,
         map_link TEXT,
         service_type TEXT NOT NULL,
         description TEXT NOT NULL,
@@ -183,6 +186,7 @@ class AppDatabase {
         whatsapp TEXT,
         email TEXT,
         address TEXT,
+        zip_code TEXT,
         map_link TEXT,
         logo_path TEXT,
         legal_notes TEXT,
@@ -217,9 +221,16 @@ class AppDatabase {
     if (oldVersion < 2) {
       await _ensureSchema(db);
     }
+    if (oldVersion < 3) {
+      await _ensureSchema(db);
+    }
   }
 
   Future<void> _ensureSchema(Database db) async {
+    await _addColumnIfMissing(db, 'contacts', 'zip_code', 'TEXT');
+    await _addColumnIfMissing(db, 'work_orders', 'zip_code', 'TEXT');
+    await _addColumnIfMissing(db, 'scheduled_visits', 'zip_code', 'TEXT');
+    await _addColumnIfMissing(db, 'company_settings', 'zip_code', 'TEXT');
     await _addColumnIfMissing(db, 'company_settings', 'map_link', 'TEXT');
     await _addColumnIfMissing(
       db,

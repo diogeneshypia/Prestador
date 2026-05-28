@@ -317,6 +317,9 @@ class _ContactFormScreenState extends State<ContactFormScreen> {
   late final _address = TextEditingController(
     text: widget.contact?.address ?? '',
   );
+  late final _zipCode = TextEditingController(
+    text: widget.contact?.zipCode ?? '',
+  );
   late final _map = TextEditingController(text: widget.contact?.mapLink ?? '');
   late final _company = TextEditingController(
     text: widget.contact?.company ?? '',
@@ -334,6 +337,7 @@ class _ContactFormScreenState extends State<ContactFormScreen> {
       _whatsapp,
       _email,
       _address,
+      _zipCode,
       _map,
       _company,
       _notes,
@@ -459,6 +463,20 @@ class _ContactFormScreenState extends State<ContactFormScreen> {
             ),
             const SizedBox(height: 12),
             TextFormField(
+              controller: _zipCode,
+              decoration: const InputDecoration(
+                labelText: 'CEP',
+                prefixIcon: Icon(Icons.markunread_mailbox_outlined),
+                hintText: '00000-000',
+              ),
+              keyboardType: TextInputType.number,
+              inputFormatters: [AppFormatters.cepMask()],
+              validator: (value) => AppFormatters.isValidCepSize(value ?? '')
+                  ? null
+                  : 'CEP incompleto.',
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
               controller: _map,
               decoration: const InputDecoration(
                 labelText: 'Link/localização do Google Maps',
@@ -550,6 +568,7 @@ class _ContactFormScreenState extends State<ContactFormScreen> {
         whatsapp: _whatsapp.text.trim(),
         email: _email.text.trim(),
         address: _address.text.trim(),
+        zipCode: _zipCode.text.trim(),
         mapLink: _map.text.trim(),
         notes: _notes.text.trim(),
         type: _type,

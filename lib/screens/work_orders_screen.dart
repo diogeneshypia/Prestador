@@ -232,6 +232,7 @@ class _WorkOrdersScreenState extends State<WorkOrdersScreen> {
       phone: order.phone,
       whatsapp: order.whatsapp,
       serviceAddress: order.serviceAddress,
+      zipCode: order.zipCode,
       mapLink: order.mapLink,
       problemDescription: order.problemDescription,
       services: order.services,
@@ -605,8 +606,10 @@ class _WorkOrderFormScreenState extends State<WorkOrderFormScreen> {
   final _phone = TextEditingController();
   final _whatsapp = TextEditingController();
   final _address = TextEditingController();
+  final _zipCode = TextEditingController();
   final _map = TextEditingController();
   final _problem = TextEditingController();
+  final _expectedAtText = TextEditingController();
   final _labor = TextEditingController(text: '0');
   final _discount = TextEditingController(text: '0');
   final _surcharge = TextEditingController(text: '0');
@@ -646,8 +649,10 @@ class _WorkOrderFormScreenState extends State<WorkOrderFormScreen> {
       _phone,
       _whatsapp,
       _address,
+      _zipCode,
       _map,
       _problem,
+      _expectedAtText,
       _labor,
       _discount,
       _surcharge,
@@ -691,6 +696,7 @@ class _WorkOrderFormScreenState extends State<WorkOrderFormScreen> {
       _phone.text = order.phone ?? '';
       _whatsapp.text = order.whatsapp ?? '';
       _address.text = order.serviceAddress ?? '';
+      _zipCode.text = order.zipCode ?? '';
       _map.text = order.mapLink ?? '';
       _problem.text = order.problemDescription;
       _services = [...order.services];
@@ -711,6 +717,9 @@ class _WorkOrderFormScreenState extends State<WorkOrderFormScreen> {
       _warranty.text = order.warrantyDays.toString();
       _quoteValidity.text = order.quoteValidityDays.toString();
     }
+    _expectedAtText.text = _expectedAt == null
+        ? ''
+        : AppFormatters.date(_expectedAt!);
   }
 
   double get _laborValue => AppFormatters.parseCurrency(_labor.text);
@@ -859,6 +868,7 @@ class _WorkOrderFormScreenState extends State<WorkOrderFormScreen> {
                 _phone.text = contact.phone ?? '';
                 _whatsapp.text = contact.whatsapp ?? '';
                 _address.text = contact.address ?? '';
+                _zipCode.text = contact.zipCode ?? '';
                 _map.text = contact.mapLink ?? '';
               }
             });
@@ -912,6 +922,20 @@ class _WorkOrderFormScreenState extends State<WorkOrderFormScreen> {
             labelText: 'Endereço do serviço',
             prefixIcon: Icon(Icons.home_work_outlined),
           ),
+        ),
+        const SizedBox(height: 12),
+        TextFormField(
+          controller: _zipCode,
+          decoration: const InputDecoration(
+            labelText: 'CEP',
+            prefixIcon: Icon(Icons.markunread_mailbox_outlined),
+            hintText: '00000-000',
+          ),
+          keyboardType: TextInputType.number,
+          inputFormatters: [AppFormatters.cepMask()],
+          validator: (value) => AppFormatters.isValidCepSize(value ?? '')
+              ? null
+              : 'CEP incompleto.',
         ),
         const SizedBox(height: 12),
         TextFormField(
@@ -973,6 +997,27 @@ class _WorkOrderFormScreenState extends State<WorkOrderFormScreen> {
           onChanged: (value) => setState(() => _status = value ?? 'orçamento'),
         ),
         const SizedBox(height: 12),
+        TextFormField(
+          controller: _expectedAtText,
+          decoration: InputDecoration(
+            labelText: 'Data prevista',
+            hintText: '00/00/0000',
+            prefixIcon: const Icon(Icons.event_available),
+            suffixIcon: IconButton(
+              tooltip: 'Escolher data',
+              onPressed: _pickExpectedDate,
+              icon: const Icon(Icons.edit_calendar),
+            ),
+          ),
+          keyboardType: TextInputType.datetime,
+          inputFormatters: [AppFormatters.dateMask()],
+          validator: (value) =>
+              AppFormatters.isValidDate(value ?? '') ? null : 'Data inválida.',
+          onChanged: (value) => setState(() {
+            _expectedAt = AppFormatters.parseDate(value);
+          }),
+        ),
+        const SizedBox(height: 12),
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.event_available),
@@ -983,7 +1028,7 @@ class _WorkOrderFormScreenState extends State<WorkOrderFormScreen> {
                 : AppFormatters.date(_expectedAt!),
           ),
           trailing: const Icon(Icons.edit_calendar),
-          onTap: () => _pickDate((value) => _expectedAt = value, _expectedAt),
+          onTap: _pickExpectedDate,
         ),
         TextFormField(
           controller: _problem,
@@ -1388,6 +1433,13 @@ class _WorkOrderFormScreenState extends State<WorkOrderFormScreen> {
     setState(() => setter(selected));
   }
 
+  Future<void> _pickExpectedDate() async {
+    await _pickDate((value) {
+      _expectedAt = value;
+      _expectedAtText.text = value == null ? '' : AppFormatters.date(value);
+    }, _expectedAt);
+  }
+
   Future<void> _selectCatalogService() async {
     if (_catalogServices.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1650,6 +1702,7 @@ class _WorkOrderFormScreenState extends State<WorkOrderFormScreen> {
       phone: _phone.text.trim(),
       whatsapp: _whatsapp.text.trim(),
       serviceAddress: _address.text.trim(),
+      zipCode: _zipCode.text.trim(),
       mapLink: _map.text.trim(),
       problemDescription: _problem.text.trim(),
       services: _services,

@@ -16,6 +16,7 @@ import 'dashboard_screen.dart';
 import 'finance_screen.dart';
 import 'materials_screen.dart';
 import 'plans_screen.dart';
+import 'premium_promo_screen.dart';
 import 'reports_screen.dart';
 import 'services_screen.dart';
 import 'settings_screen.dart';
@@ -157,12 +158,21 @@ class _HomeShellState extends State<HomeShell> {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
-    await widget.preferences.markPromoShownToday();
     if (!mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) =>
-            PlansScreen(subscriptionService: widget.subscriptionService),
+        builder: (_) => PremiumPromoScreen(
+          onContinueFree: () => Navigator.pop(context),
+          openPlans: () async {
+            await Navigator.of(context).pushReplacement(
+              MaterialPageRoute(
+                builder: (_) => PlansScreen(
+                  subscriptionService: widget.subscriptionService,
+                ),
+              ),
+            );
+          },
+        ),
       ),
     );
     if (mounted) setState(() {});

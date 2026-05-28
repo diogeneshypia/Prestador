@@ -151,6 +151,7 @@ class _AgendaScreenState extends State<AgendaScreen> {
         phone: visit.phone,
         whatsapp: visit.whatsapp,
         address: visit.address,
+        zipCode: visit.zipCode,
         mapLink: visit.mapLink,
         notes: visit.description,
         type: 'cliente',
@@ -178,6 +179,7 @@ class _AgendaScreenState extends State<AgendaScreen> {
       phone: visit.phone,
       whatsapp: visit.whatsapp,
       serviceAddress: visit.address,
+      zipCode: visit.zipCode,
       mapLink: visit.mapLink,
       problemDescription: visit.description,
       services: [
@@ -371,6 +373,9 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
   late final _address = TextEditingController(
     text: widget.visit?.address ?? '',
   );
+  late final _zipCode = TextEditingController(
+    text: widget.visit?.zipCode ?? '',
+  );
   late final _map = TextEditingController(text: widget.visit?.mapLink ?? '');
   late final _serviceType = TextEditingController(
     text: widget.visit?.serviceType ?? '',
@@ -390,6 +395,7 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
       _phone,
       _whatsapp,
       _address,
+      _zipCode,
       _map,
       _serviceType,
       _description,
@@ -469,6 +475,20 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                 labelText: 'Endereço digitado',
                 prefixIcon: Icon(Icons.home_outlined),
               ),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _zipCode,
+              decoration: const InputDecoration(
+                labelText: 'CEP',
+                prefixIcon: Icon(Icons.markunread_mailbox_outlined),
+                hintText: '00000-000',
+              ),
+              keyboardType: TextInputType.number,
+              inputFormatters: [AppFormatters.cepMask()],
+              validator: (value) => AppFormatters.isValidCepSize(value ?? '')
+                  ? null
+                  : 'CEP incompleto.',
             ),
             const SizedBox(height: 12),
             TextFormField(
@@ -622,6 +642,7 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
         phone: _phone.text.trim(),
         whatsapp: _whatsapp.text.trim(),
         address: _address.text.trim(),
+        zipCode: _zipCode.text.trim(),
         mapLink: _map.text.trim(),
         serviceType: _serviceType.text.trim(),
         description: _description.text.trim(),

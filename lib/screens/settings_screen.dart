@@ -56,6 +56,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late final _whatsapp = TextEditingController();
   late final _email = TextEditingController();
   late final _address = TextEditingController();
+  late final _zipCode = TextEditingController();
   late final _mapLink = TextEditingController();
   late final _legal = TextEditingController();
   late final _prefix = TextEditingController();
@@ -83,6 +84,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _whatsapp,
       _email,
       _address,
+      _zipCode,
       _mapLink,
       _legal,
       _prefix,
@@ -107,6 +109,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _whatsapp.text = settings.whatsapp ?? '';
       _email.text = settings.email ?? '';
       _address.text = settings.address ?? '';
+      _zipCode.text = settings.zipCode ?? '';
       _mapLink.text = settings.mapLink ?? '';
       _legal.text = settings.legalNotes ?? AppConstants.defaultLegalNotes;
       _prefix.text = settings.osPrefix;
@@ -214,6 +217,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 labelText: 'Endereço',
                 prefixIcon: Icon(Icons.home_outlined),
               ),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _zipCode,
+              decoration: const InputDecoration(
+                labelText: 'CEP',
+                prefixIcon: Icon(Icons.markunread_mailbox_outlined),
+                hintText: '00000-000',
+              ),
+              keyboardType: TextInputType.number,
+              inputFormatters: [AppFormatters.cepMask()],
+              validator: (value) => AppFormatters.isValidCepSize(value ?? '')
+                  ? null
+                  : 'CEP incompleto.',
             ),
             const SizedBox(height: 12),
             TextFormField(
@@ -528,6 +545,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         whatsapp: _whatsapp.text.trim(),
         email: _email.text.trim(),
         address: _address.text.trim(),
+        zipCode: _zipCode.text.trim(),
         mapLink: _mapLink.text.trim(),
         logoPath: _logoPath,
         legalNotes: _legal.text.trim(),

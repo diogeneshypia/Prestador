@@ -22,7 +22,7 @@ class PdfService {
   }) async {
     final document = pw.Document();
     final isFreePlan = settings.plan == 'free';
-    final logo = isFreePlan ? null : await _loadImage(settings.logoPath);
+    final logo = await _loadImage(settings.logoPath);
     final signature = await _loadImage(order.signaturePath);
     final providerSignature = settings.useDefaultSignature
         ? await _loadImage(settings.defaultSignaturePath)
@@ -45,6 +45,7 @@ class PdfService {
             ['Telefone', order.phone ?? '-'],
             ['WhatsApp', order.whatsapp ?? '-'],
             ['Endereço', order.serviceAddress ?? '-'],
+            ['CEP', order.zipCode ?? '-'],
             ['Localização', order.mapLink ?? '-'],
           ]),
           pw.SizedBox(height: 12),
@@ -303,6 +304,8 @@ class PdfService {
               if ((settings.email ?? '').isNotEmpty) pw.Text(settings.email!),
               if ((settings.address ?? '').isNotEmpty)
                 pw.Text(settings.address!),
+              if ((settings.zipCode ?? '').isNotEmpty)
+                pw.Text('CEP: ${settings.zipCode}'),
               if ((settings.mapLink ?? '').isNotEmpty)
                 pw.Text('Localização: ${settings.mapLink}'),
             ],

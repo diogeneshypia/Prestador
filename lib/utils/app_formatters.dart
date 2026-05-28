@@ -26,6 +26,16 @@ class AppFormatters {
     return double.tryParse(normalized) ?? 0;
   }
 
+  static DateTime? parseDate(String value) {
+    final text = value.trim();
+    if (text.isEmpty) return null;
+    try {
+      return _date.parseStrict(text);
+    } catch (_) {
+      return null;
+    }
+  }
+
   static int parseInt(String value) => int.tryParse(value.trim()) ?? 0;
 
   static String digitsOnly(String value) =>
@@ -65,6 +75,16 @@ class AppFormatters {
   static bool isValidPhoneSize(String value) {
     final digits = digitsOnly(value);
     return digits.isEmpty || digits.length == 10 || digits.length == 11;
+  }
+
+  static bool isValidCepSize(String value) {
+    final digits = digitsOnly(value);
+    return digits.isEmpty || digits.length == 8;
+  }
+
+  static bool isValidDate(String value, {bool required = false}) {
+    if (value.trim().isEmpty) return !required;
+    return parseDate(value) != null;
   }
 }
 
