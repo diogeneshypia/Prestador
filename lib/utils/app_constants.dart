@@ -17,8 +17,8 @@ class AppConstants {
   static const subscriptionBackendBaseUrl = apiBaseUrl;
   static const subscriptionSupportWhatsapp = '';
   static const subscriptionSupportEmail = '';
-  static const githubRepoOwner = 'gestupsystem';
-  static const githubRepoName = 'prestador';
+  static const githubRepoOwner = 'diogeneshypia';
+  static const githubRepoName = 'Prestador';
 }
 
 class MercadoPagoSubscriptionUrls {
