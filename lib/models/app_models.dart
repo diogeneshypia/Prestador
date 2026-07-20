@@ -161,7 +161,9 @@ class MaterialItem {
   final String? notes;
   final DateTime? lastPurchaseAt;
 
-  bool get isLowStock => quantity <= minimumQuantity;
+  bool get isStockControlled => quantity > 0 || minimumQuantity > 0;
+  bool get isLowStock =>
+      isStockControlled && minimumQuantity > 0 && quantity <= minimumQuantity;
   double get totalCost => quantity * unitCost;
 
   MaterialItem copyWith({
@@ -267,6 +269,16 @@ class StockMovement {
     workOrderId: map['work_order_id'] as String?,
     transactionId: map['transaction_id'] as String?,
   );
+}
+
+class StockShortage {
+  StockShortage({required this.material, required this.requestedQuantity});
+
+  final MaterialItem material;
+  final double requestedQuantity;
+
+  double get missingQuantity =>
+      (requestedQuantity - material.quantity).clamp(0, double.infinity);
 }
 
 class ServiceMaterialPreset {
@@ -1083,6 +1095,7 @@ class DashboardStats {
     required this.variableExpenses,
     required this.estimatedProfit,
     required this.openOrders,
+    required this.pendingQuotes,
     required this.completedOrders,
     required this.todayVisits,
     required this.upcomingBills,
@@ -1099,6 +1112,7 @@ class DashboardStats {
   final double variableExpenses;
   final double estimatedProfit;
   final int openOrders;
+  final int pendingQuotes;
   final int completedOrders;
   final int todayVisits;
   final int upcomingBills;

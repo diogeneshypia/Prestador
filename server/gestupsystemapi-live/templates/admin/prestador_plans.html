@@ -1,0 +1,34 @@
+{% extends "layout.html" %}
+
+{% block title %}Planos Prestador{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-4">Planos Prestador</h1>
+<div class="row g-3">
+    {% for plan, features in plan_features.items() %}
+    <div class="col-md-4">
+        <div class="page-card p-4 h-100">
+            <h2 class="h5 text-capitalize">{{ plan }}</h2>
+            <ul class="list-unstyled mb-0">
+                {% for key, value in features.items() %}
+                <li class="d-flex justify-content-between border-bottom py-2">
+                    <span>{{ key }}</span>
+                    <strong>
+                        {% if key in ['max_clients', 'max_orders'] and value is none %}
+                        Ilimitado
+                        {% elif value is sameas true %}
+                        Sim
+                        {% elif value is sameas false %}
+                        Nao
+                        {% else %}
+                        {{ value }}
+                        {% endif %}
+                    </strong>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "layout.html" %}
+
+{% block title %}Prestador{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h1 class="h3 mb-1">GestUpSystem Prestador</h1>
+        <p class="text-muted mb-0">Resumo operacional do produto Prestador.</p>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6 col-xl"><div class="metric-card p-3"><span class="text-muted small">Usuarios</span><div class="h3 mb-0">{{ stats.usuarios }}</div></div></div>
+    <div class="col-md-6 col-xl"><div class="metric-card p-3"><span class="text-muted small">Ativas</span><div class="h3 mb-0">{{ stats.assinaturas_ativas }}</div></div></div>
+    <div class="col-md-6 col-xl"><div class="metric-card p-3"><span class="text-muted small">Trial</span><div class="h3 mb-0">{{ stats.assinaturas_trial }}</div></div></div>
+    <div class="col-md-6 col-xl"><div class="metric-card p-3"><span class="text-muted small">Backups</span><div class="h3 mb-0">{{ stats.backups }}</div></div></div>
+    <div class="col-md-6 col-xl"><div class="metric-card p-3"><span class="text-muted small">Syncs</span><div class="h3 mb-0">{{ stats.syncs }}</div></div></div>
+</div>
+
+<div class="page-card p-3">
+    <h2 class="h5 mb-3">Usuarios recentes</h2>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>ID</th><th>Nome</th><th>Email</th><th>Papel</th><th>Criado em</th></tr></thead>
+            <tbody>
+                {% for user in recent_users %}
+                <tr><td>{{ user.id }}</td><td>{{ user.name }}</td><td>{{ user.email }}</td><td>{{ user.papel }}</td><td>{{ user.created_at }}</td></tr>
+                {% else %}
+                <tr><td colspan="5" class="text-muted">Nenhum usuario encontrado.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

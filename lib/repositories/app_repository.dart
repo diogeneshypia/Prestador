@@ -301,8 +301,16 @@ class AppRepository {
       ]);
     }
     if (status != null && status.isNotEmpty) {
-      filters.add('status = ?');
-      args.add(status);
+      if (status == 'ativas') {
+        filters.add(
+          "status NOT IN ('orçamento', 'aguardando aprovação', 'recusado', 'vencido', 'concluído', 'pago', 'cancelado')",
+        );
+      } else if (status == 'orçamentos pendentes') {
+        filters.add("status IN ('orçamento', 'aguardando aprovação')");
+      } else {
+        filters.add('status = ?');
+        args.add(status);
+      }
     }
     final rows = await database.query(
       'work_orders',
@@ -352,7 +360,30 @@ class AppRepository {
     });
   }
 
-  Future<void> completeWorkOrder(WorkOrder order) async {
+  Future<List<StockShortage>> getStockShortages(WorkOrder order) async {
+    final shortages = <StockShortage>[];
+    for (final item in order.materials) {
+      final material = await getMaterial(item.materialId);
+      if (material == null || !material.isStockControlled) continue;
+      if (item.quantity > material.quantity) {
+        shortages.add(
+          StockShortage(material: material, requestedQuantity: item.quantity),
+        );
+      }
+    }
+    return shortages;
+  }
+
+  Future<void> completeWorkOrder(
+    WorkOrder order, {
+    bool allowInsufficientStock = false,
+  }) async {
+    if (!allowInsufficientStock) {
+      final shortages = await getStockShortages(order);
+      if (shortages.isNotEmpty) {
+        throw StateError('Estoque insuficiente para concluir a OS.');
+      }
+    }
     final database = await db;
     await database.transaction((txn) async {
       final existingMovements =
@@ -627,12 +658,22 @@ class AppRepository {
       target[item.date.month] = (target[item.date.month] ?? 0) + item.amount;
     }
 
+    const quoteStatuses = {'orçamento', 'aguardando aprovação'};
+    const closedStatuses = {
+      'recusado',
+      'vencido',
+      'concluído',
+      'cancelado',
+      'pago',
+    };
+    final pendingQuotes = orders
+        .where((order) => quoteStatuses.contains(order.status))
+        .length;
     final openOrders = orders
         .where(
           (order) =>
-              order.status != 'concluído' &&
-              order.status != 'cancelado' &&
-              order.status != 'pago',
+              !quoteStatuses.contains(order.status) &&
+              !closedStatuses.contains(order.status),
         )
         .length;
     final completedOrders = orders
@@ -658,25 +699,33 @@ class AppRepository {
     final pendingPayments = orders
         .where(
           (order) =>
-              order.paymentStatus != 'pago' && order.status != 'cancelado',
+              order.paymentStatus != 'pago' &&
+              !quoteStatuses.contains(order.status) &&
+              !closedStatuses.contains(order.status),
         )
         .length;
     final pendingSignatures = orders
         .where(
           (order) =>
-              order.status != 'cancelado' &&
+              !{'cancelado', 'recusado', 'vencido'}.contains(order.status) &&
               (order.signaturePath ?? '').isEmpty &&
               (order.signedDocumentPath ?? '').isEmpty,
         )
         .length;
+
+    final otherVariableExpenses = (variableExpenses - materialCost)
+        .clamp(0, double.infinity)
+        .toDouble();
 
     return DashboardStats(
       revenue: revenue,
       materialCost: materialCost,
       fixedExpenses: fixedExpenses,
       variableExpenses: variableExpenses,
-      estimatedProfit: revenue - fixedExpenses - variableExpenses,
+      estimatedProfit:
+          revenue - materialCost - fixedExpenses - otherVariableExpenses,
       openOrders: openOrders,
+      pendingQuotes: pendingQuotes,
       completedOrders: completedOrders,
       todayVisits: todayVisits,
       upcomingBills: upcomingBills,

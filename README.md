@@ -33,19 +33,19 @@ dart run flutter_launcher_icons
 
 ## Configuração externa
 
-Firebase:
-- Coloque `google-services.json` em `android/app/`.
-- Ative Firebase Authentication com e-mail/senha e Google.
-- Ative Firebase Storage para backup em nuvem por usuário.
-- Configure SHA-1/SHA-256 do app no Firebase para Google Sign-In.
+Package Android definitivo:
+- `br.com.gestupsystem.prestador`
 
-Google Play Billing:
-- Crie os produtos no Play Console:
-  - `gestupsystem_prestador_pro_mensal`
-  - `gestupsystem_prestador_premium_mensal`
-  - `gestupsystem_prestador_pro_anual`
-  - `gestupsystem_prestador_premium_anual`
-- Publique uma versão de teste para validar compras reais.
+Servidor GestUpSystem:
+- Cadastro, login, recuperação, assinatura e backup usam o backend próprio:
+  `https://gestupsystemapi.fly.dev`.
+- Credenciais são configuradas somente por `fly secrets`.
+- Não coloque Access Token do Mercado Pago ou senhas SMTP dentro do APK.
+
+Assinaturas:
+- O backend cria a assinatura no Mercado Pago e vincula o pagamento à conta.
+- Webhooks confirmam e atualizam automaticamente o plano.
+- Consulte `README_MERCADO_PAGO.md` para configuração e operação.
 
 ## Arquitetura
 

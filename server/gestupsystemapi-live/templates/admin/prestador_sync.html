@@ -1,0 +1,28 @@
+{% extends "layout.html" %}
+
+{% block title %}Sync Prestador{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-4">Sync Prestador</h1>
+<div class="page-card p-3">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>ID</th><th>Usuario</th><th>Device</th><th>Versao</th><th>Ultimo sync</th><th>Resumo</th></tr></thead>
+            <tbody>
+                {% for sync in syncs %}
+                <tr>
+                    <td>{{ sync.id }}</td>
+                    <td>{{ sync.name }}<br><small class="text-muted">{{ sync.email }}</small></td>
+                    <td>{{ sync.device_id or '-' }}</td>
+                    <td>{{ sync.app_version or '-' }}</td>
+                    <td>{{ sync.last_sync_at or '-' }}</td>
+                    <td><code>{{ sync.payload_resumo }}</code></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-muted">Nenhum sync encontrado.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

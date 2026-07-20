@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:firebase_storage/firebase_storage.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -18,40 +17,70 @@ class CloudBackupService {
   static const _maxFileBytes = 5 * 1024 * 1024;
 
   Future<DateTime?> lastBackupAt() async {
-    final uid = _requireUser();
-    try {
-      final metadata = await _backupRef(uid).getMetadata();
-      return metadata.updated;
-    } on FirebaseException {
-      return null;
-    }
+    final response = await authService.authorizedJson(
+      'GET',
+      '/api/v1/prestador/backup/list',
+    );
+    if (!response.isSuccessful) return null;
+    final backups = response.body['backups'];
+    if (backups is! List || backups.isEmpty) return null;
+    final first = backups.first;
+    if (first is! Map) return null;
+    return DateTime.tryParse(first['created_at']?.toString() ?? '');
   }
 
   Future<DateTime> backupNow() async {
-    final uid = _requireUser();
+    _requireUser();
     final data = await repository.exportData();
     final files = await _collectFiles(data);
     final payload = {
       'app': 'GestUpSystem Prestador',
-      'version': 2,
-      'uid': uid,
+      'version': 3,
+      'userId': authService.currentUserId,
       'createdAt': DateTime.now().toIso8601String(),
       'data': data,
       'files': files,
       'todos': [
-        'Arquivos acima de 5MB são ignorados no backup inicial para manter o JSON leve.',
-        'Backup automático futuro deve chamar este serviço em background quando houver energia e Wi-Fi.',
+        'Arquivos acima de 5MB são ignorados para manter o backup leve.',
       ],
     };
-    final encoded = utf8.encode(jsonEncode(payload));
-    final compressed = gzip.encode(encoded);
-    await _backupRef(uid).putData(
-      Uint8List.fromList(compressed),
-      SettableMetadata(
-        contentType: 'application/gzip',
-        customMetadata: {'createdAt': payload['createdAt'].toString()},
-      ),
+    final compressed = Uint8List.fromList(
+      gzip.encode(utf8.encode(jsonEncode(payload))),
     );
+    final boundary =
+        'gestup-${DateTime.now().microsecondsSinceEpoch.toRadixString(16)}';
+    final prefix = utf8.encode(
+      '--$boundary\r\n'
+      'Content-Disposition: form-data; name="file"; '
+      'filename="gestupsystem_prestador.json.gz"\r\n'
+      'Content-Type: application/gzip\r\n\r\n',
+    );
+    final suffix = utf8.encode('\r\n--$boundary--\r\n');
+    final body = Uint8List(prefix.length + compressed.length + suffix.length)
+      ..setRange(0, prefix.length, prefix)
+      ..setRange(prefix.length, prefix.length + compressed.length, compressed)
+      ..setRange(
+        prefix.length + compressed.length,
+        prefix.length + compressed.length + suffix.length,
+        suffix,
+      );
+
+    final response = await authService.authorizedFileRequest(
+      'POST',
+      '/api/v1/prestador/backup/upload',
+      configure: (request) {
+        request.headers.set(
+          HttpHeaders.contentTypeHeader,
+          'multipart/form-data; boundary=$boundary',
+        );
+        request.contentLength = body.length;
+        request.add(body);
+      },
+    );
+    final responseText = await response.transform(utf8.decoder).join();
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw CloudBackupException(_serverMessage(responseText));
+    }
     final now = DateTime.now();
     final settings = await repository.getSettings();
     await repository.saveSettings(settings.copyWith(lastCloudBackupAt: now));
@@ -59,11 +88,31 @@ class CloudBackupService {
   }
 
   Future<void> restoreLatest() async {
-    final uid = _requireUser();
-    final bytes = await _backupRef(uid).getData(50 * 1024 * 1024);
-    if (bytes == null) {
-      throw CloudBackupException('Nenhum backup encontrado na nuvem.');
+    _requireUser();
+    final listResponse = await authService.authorizedJson(
+      'GET',
+      '/api/v1/prestador/backup/list',
+    );
+    final backups = listResponse.body['backups'];
+    if (!listResponse.isSuccessful || backups is! List || backups.isEmpty) {
+      throw CloudBackupException('Nenhum backup encontrado no servidor.');
     }
+    final latest = backups.first;
+    if (latest is! Map || latest['id'] == null) {
+      throw CloudBackupException('Backup inválido no servidor.');
+    }
+
+    final response = await authService.authorizedFileRequest(
+      'GET',
+      '/api/v1/prestador/backup/download/${latest['id']}',
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw CloudBackupException('Não foi possível baixar o backup.');
+    }
+    final bytes = await response.fold<List<int>>(<int>[], (all, chunk) {
+      all.addAll(chunk);
+      return all;
+    });
     final decoded = jsonDecode(utf8.decode(gzip.decode(bytes)));
     if (decoded is! Map || decoded['data'] is! Map) {
       throw CloudBackupException('Backup inválido ou corrompido.');
@@ -80,23 +129,20 @@ class CloudBackupService {
     );
   }
 
-  Reference _backupRef(String uid) => FirebaseStorage.instance
-      .ref()
-      .child('user_backups')
-      .child(uid)
-      .child('latest_backup.json.gz');
-
-  String _requireUser() {
-    if (!authService.isConfigured) {
-      throw CloudBackupException(
-        'Firebase não configurado. Configure o Firebase antes de usar backup em nuvem.',
-      );
-    }
-    final uid = authService.currentUserId;
-    if (uid == null) {
+  void _requireUser() {
+    if (authService.currentUser == null) {
       throw CloudBackupException('Entre na sua conta antes de fazer backup.');
     }
-    return uid;
+  }
+
+  String _serverMessage(String body) {
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is Map && decoded['message'] is String) {
+        return decoded['message'] as String;
+      }
+    } catch (_) {}
+    return 'Não foi possível salvar o backup no servidor.';
   }
 
   Future<Map<String, dynamic>> _collectFiles(
@@ -122,8 +168,7 @@ class CloudBackupService {
     for (final path in paths) {
       final file = File(path);
       if (!await file.exists()) continue;
-      final length = await file.length();
-      if (length > _maxFileBytes) continue;
+      if (await file.length() > _maxFileBytes) continue;
       result[path] = {
         'fileName': p.basename(path),
         'bytesBase64': base64Encode(await file.readAsBytes()),
@@ -133,9 +178,7 @@ class CloudBackupService {
   }
 
   void _addPath(Set<String> paths, Object? value) {
-    if (value is String && value.trim().isNotEmpty) {
-      paths.add(value);
-    }
+    if (value is String && value.trim().isNotEmpty) paths.add(value);
   }
 
   Future<void> _restoreFiles(
@@ -163,7 +206,6 @@ class CloudBackupService {
       await target.writeAsBytes(base64Decode(bytesBase64));
       replacements[entry.key] = target.path;
     }
-    if (replacements.isEmpty) return;
     for (final table in data.values) {
       if (table is! List) continue;
       for (final row in table) {

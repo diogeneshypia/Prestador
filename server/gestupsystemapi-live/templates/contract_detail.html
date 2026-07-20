@@ -1,0 +1,116 @@
+{% extends "layout.html" %}
+{% block title %}Contrato #{{ contrato.id }}{% endblock %}
+{% block content %}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Contrato #{{ contrato.id }}</h1>
+        <p class="text-muted mb-0">{{ contrato.loja_nome or 'Loja sem nome' }} · {{ contrato.data_recebimento.strftime('%d/%m/%Y %H:%M') if contrato.data_recebimento else '' }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('admin_contracts') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Voltar</a>
+        <a href="{{ url_for('admin_contract_download', contract_id=contrato.id) }}" class="btn btn-success"><i class="bi bi-download"></i> PDF</a>
+        {% if contrato.assinatura_path %}
+            <a href="{{ url_for('admin_contract_signature', contract_id=contrato.id) }}" class="btn btn-outline-success"><i class="bi bi-pen"></i> Assinatura</a>
+        {% endif %}
+        <form method="post" action="{{ url_for('admin_contract_delete', contract_id=contrato.id) }}" onsubmit="return confirm('Apagar definitivamente este contrato e seus arquivos?');">
+            <button class="btn btn-outline-danger" type="submit"><i class="bi bi-trash"></i> Apagar</button>
+        </form>
+    </div>
+</div>
+
+{% if contrato.observacoes %}
+    <div class="alert alert-warning shadow-sm">{{ contrato.observacoes }}</div>
+{% endif %}
+
+<div class="row g-4">
+    <div class="col-xl-7">
+        <section class="page-card p-3 mb-4">
+            <h2 class="h5 mb-3">Dados da loja</h2>
+            <div class="row g-3">
+                <div class="col-md-6"><div class="text-muted small">Nome</div><div class="fw-semibold">{{ contrato.loja_nome or '-' }}</div></div>
+                <div class="col-md-6"><div class="text-muted small">Documento</div><div class="fw-semibold">{{ contrato.loja_documento or '-' }}</div></div>
+                <div class="col-md-6"><div class="text-muted small">Responsavel</div><div>{{ contrato.loja_responsavel or '-' }}</div></div>
+                <div class="col-md-6"><div class="text-muted small">Telefone</div><div>{{ contrato.loja_telefone or '-' }}</div></div>
+                <div class="col-md-6"><div class="text-muted small">E-mail</div><div>{{ contrato.loja_email or '-' }}</div></div>
+                <div class="col-md-6"><div class="text-muted small">Endereco</div><div>{{ contrato.loja_endereco or '-' }}</div></div>
+            </div>
+        </section>
+
+        <section class="page-card p-3">
+            <h2 class="h5 mb-3">Metadados</h2>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                    <tbody>
+                        <tr><th>App</th><td>{{ contrato.app_version or '-' }}</td></tr>
+                        <tr><th>Versao do contrato</th><td>{{ contrato.contract_version or '-' }}</td></tr>
+                        <tr><th>ID da loja no Fly</th><td>{{ contrato.fly_store_id or '-' }}</td></tr>
+                        <tr><th>UUID da loja</th><td><code>{{ contrato.store_uuid or '-' }}</code></td></tr>
+                        <tr><th>Aceite</th><td>{{ contrato.aceite_data_hora.strftime('%d/%m/%Y %H:%M') if contrato.aceite_data_hora else '-' }}</td></tr>
+                        <tr><th>Hash do texto aceito</th><td><code>{{ contrato.texto_aceito_hash or '-' }}</code></td></tr>
+                        <tr><th>Hash contrato</th><td><code>{{ contrato.contrato_hash or '-' }}</code></td></tr>
+                        <tr><th>Hash assinatura</th><td><code>{{ contrato.assinatura_hash or '-' }}</code></td></tr>
+                        <tr><th>Dispositivo</th><td>{{ contrato.dispositivo_nome or '-' }}</td></tr>
+                        <tr><th>Usuario Windows</th><td>{{ contrato.usuario_windows or '-' }}</td></tr>
+                        <tr><th>IP local</th><td>{{ contrato.ip_local or '-' }}</td></tr>
+                        <tr><th>IP publico</th><td>{{ contrato.ip_publico or '-' }}</td></tr>
+                        <tr><th>Hardware ID</th><td><code>{{ contrato.hardware_id or '-' }}</code></td></tr>
+                        <tr><th>Chave licenca</th><td><code>{{ contrato.chave_licenca or '-' }}</code></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-xl-5">
+        <section class="page-card p-3 mb-4">
+            <h2 class="h5 mb-3">Vinculo administrativo</h2>
+            <div class="mb-3">
+                <div class="text-muted small">Cliente vinculado</div>
+                {% if contrato.cliente_id %}
+                    <a href="{{ url_for('detalhe_cliente', cliente_id=contrato.cliente_id) }}" class="fw-semibold">{{ contrato.cliente_nome }}</a>
+                {% else %}
+                    <span class="badge text-bg-warning">Sem cliente</span>
+                {% endif %}
+            </div>
+            <div class="mb-3">
+                <div class="text-muted small">Licenca vinculada</div>
+                {% if contrato.licenca_id %}
+                    <code>{{ contrato.licenca_chave }}</code>
+                {% else %}
+                    <span class="badge text-bg-warning">Sem licenca</span>
+                {% endif %}
+            </div>
+            <form method="post" action="{{ url_for('admin_contract_link', contract_id=contrato.id) }}" class="row g-3">
+                <div class="col-12">
+                    <label class="form-label">Cliente</label>
+                    <select name="cliente_id" class="form-select">
+                        <option value="">Sem cliente</option>
+                        {% for cliente in clientes %}
+                            <option value="{{ cliente.id }}" {% if contrato.cliente_id == cliente.id %}selected{% endif %}>{{ cliente.nome }} - {{ cliente.documento }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Licenca</label>
+                    <select name="licenca_id" class="form-select">
+                        <option value="">Sem licenca</option>
+                        {% for licenca in licencas %}
+                            <option value="{{ licenca.id }}" {% if contrato.licenca_id == licenca.id %}selected{% endif %}>{{ licenca.cliente_nome }} - {{ licenca.chave_licenca }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12">
+                    <button class="btn btn-primary" type="submit"><i class="bi bi-link-45deg"></i> Salvar vinculo</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="page-card p-3">
+            <h2 class="h5 mb-3">Payload JSON</h2>
+            <pre class="bg-light border rounded p-3 small mb-0" style="white-space: pre-wrap;">{{ contrato.payload_json|tojson(indent=2) if contrato.payload_json else '{}' }}</pre>
+        </section>
+    </div>
+</div>
+
+{% endblock %}

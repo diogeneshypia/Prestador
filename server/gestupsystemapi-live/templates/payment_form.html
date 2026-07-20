@@ -1,0 +1,75 @@
+{% extends "layout.html" %}
+{% block title %}{% if payment %}Editar pagamento{% else %}Novo pagamento{% endif %}{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1">{% if payment %}Editar pagamento{% else %}Novo pagamento{% endif %}</h1>
+        <p class="text-muted mb-0">Registre receitas manuais quando nao houver integracao automatica.</p>
+    </div>
+    <a href="{{ url_for('admin_payments') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Voltar</a>
+</div>
+
+<section class="page-card p-4">
+    <form method="post" class="row g-3">
+        <div class="col-md-6">
+            <label class="form-label">Cliente</label>
+            <select name="cliente_id" class="form-select">
+                <option value="">Sem cliente</option>
+                {% for cliente in clientes %}
+                    <option value="{{ cliente.id }}" {% if payment and payment.cliente_id == cliente.id %}selected{% endif %}>{{ cliente.nome }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Licenca</label>
+            <select name="licenca_id" class="form-select">
+                <option value="">Sem licenca</option>
+                {% for licenca in licencas %}
+                    <option value="{{ licenca.id }}" {% if payment and payment.licenca_id == licenca.id %}selected{% endif %}>{{ licenca.cliente_nome }} - {{ licenca.chave_licenca }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-8">
+            <label class="form-label">Descricao</label>
+            <input type="text" name="descricao" class="form-control" value="{{ payment.descricao if payment else '' }}">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Valor</label>
+            <div class="input-group">
+                <span class="input-group-text">R$</span>
+                <input type="text" name="valor" class="form-control" value="{{ payment.valor if payment else '' }}" required>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Data do pagamento</label>
+            <input type="date" name="data_pagamento" class="form-control" value="{{ payment.data_pagamento if payment else modules.datetime.date.today() }}" required>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Metodo</label>
+            <input type="text" name="metodo" class="form-control" value="{{ payment.metodo if payment else '' }}" placeholder="Pix, boleto, cartao">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Status</label>
+            <select name="status" class="form-select">
+                {% for item in ['pago','pendente','cancelado'] %}
+                    <option value="{{ item }}" {% if payment and payment.status == item %}selected{% endif %}>{{ item }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Referencia externa</label>
+            <input type="text" name="referencia_externa" class="form-control" value="{{ payment.referencia_externa if payment else '' }}">
+        </div>
+        <div class="col-12">
+            <label class="form-label">Observacoes</label>
+            <textarea name="observacoes" rows="4" class="form-control">{{ payment.observacoes if payment else '' }}</textarea>
+        </div>
+        <div class="col-12 d-flex gap-2">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check2"></i> Salvar</button>
+            <a href="{{ url_for('admin_payments') }}" class="btn btn-outline-secondary">Cancelar</a>
+        </div>
+    </form>
+</section>
+
+{% endblock %}

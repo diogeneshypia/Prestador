@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'database/app_database.dart';
@@ -8,19 +9,65 @@ import 'repositories/app_repository.dart';
 import 'screens/auth_gate.dart';
 import 'services/app_preferences.dart';
 import 'services/auth_service.dart';
+import 'services/backend_auth_service.dart';
 import 'services/seed_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await initializeDateFormatting('pt_BR');
 
-  final authService = AuthService();
+  AppPreferences preferences;
+  AuthService authService;
+  AppRepository repository;
+  CompanySettings settings;
+
+  try {
+    await initializeDateFormatting('pt_BR');
+  } catch (_) {}
+
+  try {
+    preferences = AppPreferences();
+    authService = AuthService(BackendAuthService(preferences: preferences));
+  } catch (_) {
+    preferences = AppPreferences();
+    authService = AuthService(BackendAuthService(preferences: preferences));
+  }
+
+  authService.initialize().catchError((_) {});
+
+  try {
+    repository = AppRepository(AppDatabase.instance);
+    await repository.initialize();
+  } catch (e) {
+    try {
+      repository = AppRepository(AppDatabase.instance);
+      await repository.initialize();
+    } catch (_) {
+      runApp(_errorApp('Erro ao abrir o banco de dados.\nReinstale o app e tente novamente.'));
+      return;
+    }
+  }
+
+  try {
+    await SeedService(repository).seedIfNeeded();
+  } catch (_) {}
+
+  try {
+    settings = await repository.getSettings();
+  } catch (_) {
+    settings = CompanySettings(
+      id: 'default',
+      name: 'GestUpSystem Prestador',
+      osPrefix: 'OS-',
+      nextOsNumber: 1,
+      whatsappMessage: 'Olá, segue a Ordem de Serviço nº {{numero}} da GestUpSystem Prestador.',
+      isDarkMode: false,
+      currency: 'BRL',
+      useDefaultSignature: false,
+      plan: 'free',
+    );
+  }
+
   await authService.initialize();
-  final repository = AppRepository(AppDatabase.instance);
-  await repository.initialize();
-  await SeedService(repository).seedIfNeeded();
-  final settings = await repository.getSettings();
-  final preferences = AppPreferences();
 
   runApp(
     ServicoProApp(
@@ -28,6 +75,33 @@ Future<void> main() async {
       initialSettings: settings,
       authService: authService,
       preferences: preferences,
+    ),
+  );
+}
+
+Widget _errorApp(String message) {
+  return MaterialApp(
+    debugShowCheckedModeBanner: false,
+    home: Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline, size: 48, color: Colors.red),
+              const SizedBox(height: 16),
+              Text(message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16)),
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: () => SystemNavigator.pop(),
+                icon: const Icon(Icons.close),
+                label: const Text('Fechar'),
+              ),
+            ],
+          ),
+        ),
+      ),
     ),
   );
 }

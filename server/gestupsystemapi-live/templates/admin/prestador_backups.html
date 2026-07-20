@@ -1,0 +1,28 @@
+{% extends "layout.html" %}
+
+{% block title %}Backups Prestador{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-4">Backups Prestador</h1>
+<div class="page-card p-3">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>ID</th><th>Usuario</th><th>Arquivo</th><th>Tamanho</th><th>Checksum</th><th>Criado em</th></tr></thead>
+            <tbody>
+                {% for backup in backups %}
+                <tr>
+                    <td>{{ backup.id }}</td>
+                    <td>{{ backup.name }}<br><small class="text-muted">{{ backup.email }}</small></td>
+                    <td>{{ backup.filename }}</td>
+                    <td>{{ backup.tamanho_bytes }}</td>
+                    <td><code>{{ backup.checksum }}</code></td>
+                    <td>{{ backup.created_at }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-muted">Nenhum backup encontrado.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

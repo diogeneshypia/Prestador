@@ -1,0 +1,37 @@
+{% extends "layout.html" %}
+{% block title %}Cadastrar Cliente{% endblock %}
+{% block content %}
+<h5 class="card-title">Cadastrar Novo Cliente</h5>
+<p class="card-subtitle mb-3 text-muted">Preencha os dados do cliente para gerar licenças para ele.</p>
+
+<form action="{{ url_for('cadastrar_cliente') }}" method="post">
+    <div class="row g-3">
+        <div class="col-md-12">
+            <label for="nome" class="form-label">Nome Completo / Razão Social*</label>
+            <input type="text" class="form-control" name="nome" id="nome" value="{{ prefill.nome if prefill else '' }}" required>
+        </div>
+        <div class="col-md-6">
+            <label for="tipo_documento" class="form-label">Tipo*</label>
+            <select name="tipo_documento" id="tipo_documento" class="form-select">
+                <option value="CPF">CPF</option>
+                <option value="CNPJ">CNPJ</option>
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label for="documento" class="form-label">Nº do Documento (CPF/CNPJ)*</label>
+            <input type="text" class="form-control" name="documento" id="documento" value="{{ prefill.documento if prefill else '' }}" required>
+        </div>
+        <div class="col-md-6">
+            <label for="email" class="form-label">E-mail</label>
+            <input type="email" class="form-control" name="email" id="email" value="{{ prefill.email if prefill else '' }}">
+        </div>
+        <div class="col-md-6">
+            <label for="telefone" class="form-label">Telefone</label>
+            <input type="text" class="form-control" name="telefone" id="telefone" value="{{ prefill.telefone if prefill else '' }}">
+        </div>
+        <div class="col-12 mt-4">
+            <button type="submit" class="btn btn-success">Salvar e Gerenciar Licenças</button>
+        </div>
+    </div>
+</form>
+{% endblock %}

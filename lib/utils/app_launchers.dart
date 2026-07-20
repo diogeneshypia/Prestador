@@ -35,6 +35,23 @@ class AppLaunchers {
     await _launch(uri);
   }
 
+  static Future<void> email(
+    String? value, {
+    String? subject,
+    String? body,
+  }) async {
+    if (value == null || value.trim().isEmpty) return;
+    final uri = Uri(
+      scheme: 'mailto',
+      path: value.trim(),
+      queryParameters: {
+        if (subject != null && subject.isNotEmpty) 'subject': subject,
+        if (body != null && body.isNotEmpty) 'body': body,
+      },
+    );
+    await _launch(uri);
+  }
+
   static Future<void> _launch(Uri uri) async {
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);

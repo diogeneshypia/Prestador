@@ -8,6 +8,7 @@ import '../services/pdf_service.dart';
 import '../services/subscription_service.dart';
 import '../utils/app_formatters.dart';
 import '../utils/app_launchers.dart';
+import '../utils/app_responsive.dart';
 import '../widgets/common_widgets.dart';
 import 'contacts_screen.dart';
 import 'signature_screen.dart';
@@ -20,6 +21,7 @@ class WorkOrdersScreen extends StatefulWidget {
     this.attachmentService,
     this.subscriptionService,
     this.onBlocked,
+    this.initialStatus,
   });
 
   final AppRepository repository;
@@ -27,6 +29,7 @@ class WorkOrdersScreen extends StatefulWidget {
   final AttachmentService? attachmentService;
   final SubscriptionService? subscriptionService;
   final Future<void> Function(String message)? onBlocked;
+  final String? initialStatus;
 
   @override
   State<WorkOrdersScreen> createState() => _WorkOrdersScreenState();
@@ -34,7 +37,13 @@ class WorkOrdersScreen extends StatefulWidget {
 
 class _WorkOrdersScreenState extends State<WorkOrdersScreen> {
   final _search = TextEditingController();
-  String _status = '';
+  late String _status;
+
+  @override
+  void initState() {
+    super.initState();
+    _status = widget.initialStatus ?? '';
+  }
 
   @override
   void dispose() {
@@ -44,6 +53,7 @@ class _WorkOrdersScreenState extends State<WorkOrdersScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final res = AppResponsive(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Ordens de serviço')),
       floatingActionButton: FloatingActionButton.extended(
@@ -60,23 +70,36 @@ class _WorkOrdersScreenState extends State<WorkOrdersScreen> {
           ),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: EdgeInsets.symmetric(horizontal: res.scale(16)),
             child: Row(
               children: [
                 for (final status in [
                   '',
+                  'ativas',
+                  'orçamentos pendentes',
                   'orçamento',
                   'aguardando aprovação',
+                  'aberta',
+                  'aguardando cliente',
+                  'aguardando material',
                   'aprovado',
+                  'recusado',
+                  'vencido',
                   'em andamento',
                   'concluído',
                   'pago',
                   'cancelado',
                 ])
                   Padding(
-                    padding: const EdgeInsets.only(right: 8),
+                    padding: EdgeInsets.only(right: res.spacingMd),
                     child: ChoiceChip(
-                      label: Text(status.isEmpty ? 'Todas' : status),
+                      label: Text(
+                        status.isEmpty
+                            ? 'Todas'
+                            : status == 'ativas'
+                            ? 'OS abertas'
+                            : status,
+                      ),
                       selected: _status == status,
                       onSelected: (_) => setState(() => _status = status),
                     ),
@@ -113,6 +136,11 @@ class _WorkOrdersScreenState extends State<WorkOrdersScreen> {
                       order: order,
                       onEdit: () => _openForm(order),
                       onComplete: () => _complete(order),
+                      onApprove:
+                          order.status == 'orçamento' ||
+                              order.status == 'aguardando aprovação'
+                          ? () => _approve(order)
+                          : null,
                       onDuplicate: () => _duplicate(order),
                       onPdf: widget.pdfService == null
                           ? null
@@ -186,32 +214,31 @@ class _WorkOrdersScreenState extends State<WorkOrdersScreen> {
   }
 
   Future<void> _complete(WorkOrder order) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Concluir ${order.displayNumber}'),
-        content: const Text(
-          'Ao concluir, os materiais serão baixados do estoque e a receita será registrada no financeiro.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton.icon(
-            onPressed: () => Navigator.pop(context, true),
-            icon: const Icon(Icons.task_alt),
-            label: const Text('Concluir'),
-          ),
-        ],
-      ),
+    final allowInsufficientStock = await _confirmWorkOrderCompletion(
+      context,
+      widget.repository,
+      order,
     );
-    if (confirmed != true) return;
-    await widget.repository.completeWorkOrder(order);
+    if (allowInsufficientStock == null) return;
+    await widget.repository.completeWorkOrder(
+      order,
+      allowInsufficientStock: allowInsufficientStock,
+    );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('OS concluída, estoque e financeiro atualizados.'),
+      ),
+    );
+    setState(() {});
+  }
+
+  Future<void> _approve(WorkOrder order) async {
+    await widget.repository.saveWorkOrder(order.copyWith(status: 'aprovado'));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${order.displayNumber} transformado em OS aprovada.'),
       ),
     );
     setState(() {});
@@ -363,6 +390,7 @@ class _WorkOrderCard extends StatelessWidget {
     required this.order,
     required this.onEdit,
     required this.onComplete,
+    this.onApprove,
     required this.onDuplicate,
     required this.onDelete,
     this.onPdf,
@@ -377,6 +405,7 @@ class _WorkOrderCard extends StatelessWidget {
   final WorkOrder order;
   final VoidCallback onEdit;
   final VoidCallback onComplete;
+  final VoidCallback? onApprove;
   final VoidCallback onDuplicate;
   final VoidCallback onDelete;
   final VoidCallback? onPdf;
@@ -390,147 +419,57 @@ class _WorkOrderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final res = AppResponsive(context);
     return Card(
       child: InkWell(
         onTap: onEdit,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(res.scale(8)),
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: res.cardPadding,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  CircleAvatar(child: Text(order.number.toString())),
-                  const SizedBox(width: 12),
+                  CircleAvatar(
+                    radius: res.iconContainerSize / 2,
+                    child: FittedBox(
+                      child: Text(order.number.toString()),
+                    ),
+                  ),
+                  SizedBox(width: res.spacingLg),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${order.displayNumber} • ${order.customerName}',
+                          '${order.displayNumber} \u2022 ${order.customerName}',
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         Text(
-                          '${order.status} • pagamento ${order.paymentStatus}',
+                          '${order.status} \u2022 pagamento ${order.paymentStatus}',
                           style: TextStyle(color: scheme.onSurfaceVariant),
                         ),
                       ],
                     ),
                   ),
-                  PopupMenuButton<String>(
-                    onSelected: (value) {
-                      if (value == 'edit') onEdit();
-                      if (value == 'complete') onComplete();
-                      if (value == 'duplicate') onDuplicate();
-                      if (value == 'pdf') onPdf?.call();
-                      if (value == 'send') onSend?.call();
-                      if (value == 'remote') onRemoteSign?.call();
-                      if (value == 'signed') onAttachSigned?.call();
-                      if (value == 'openSigned') onOpenSigned?.call();
-                      if (value == 'removeSigned') onRemoveSigned?.call();
-                      if (value == 'attachments') onAttachments?.call();
-                      if (value == 'delete') onDelete();
-                    },
-                    itemBuilder: (context) => [
-                      const PopupMenuItem(
-                        value: 'edit',
-                        child: ListTile(
-                          leading: Icon(Icons.edit),
-                          title: Text('Editar'),
-                        ),
-                      ),
-                      const PopupMenuItem(
-                        value: 'complete',
-                        child: ListTile(
-                          leading: Icon(Icons.task_alt),
-                          title: Text('Concluir'),
-                        ),
-                      ),
-                      const PopupMenuItem(
-                        value: 'duplicate',
-                        child: ListTile(
-                          leading: Icon(Icons.copy),
-                          title: Text('Duplicar'),
-                        ),
-                      ),
-                      if (onPdf != null)
-                        const PopupMenuItem(
-                          value: 'pdf',
-                          child: ListTile(
-                            leading: Icon(Icons.picture_as_pdf_outlined),
-                            title: Text('Visualizar PDF'),
-                          ),
-                        ),
-                      if (onSend != null)
-                        const PopupMenuItem(
-                          value: 'send',
-                          child: ListTile(
-                            leading: Icon(Icons.ios_share),
-                            title: Text('Enviar OS'),
-                          ),
-                        ),
-                      if (onRemoteSign != null)
-                        const PopupMenuItem(
-                          value: 'remote',
-                          child: ListTile(
-                            leading: Icon(Icons.send_outlined),
-                            title: Text('Enviar para assinar'),
-                          ),
-                        ),
-                      if (onAttachSigned != null)
-                        const PopupMenuItem(
-                          value: 'signed',
-                          child: ListTile(
-                            leading: Icon(Icons.attach_file),
-                            title: Text('Anexar OS assinada'),
-                          ),
-                        ),
-                      if (onOpenSigned != null)
-                        const PopupMenuItem(
-                          value: 'openSigned',
-                          child: ListTile(
-                            leading: Icon(Icons.open_in_new),
-                            title: Text('Abrir OS assinada'),
-                          ),
-                        ),
-                      if (onRemoveSigned != null)
-                        const PopupMenuItem(
-                          value: 'removeSigned',
-                          child: ListTile(
-                            leading: Icon(Icons.delete_outline),
-                            title: Text('Remover OS assinada'),
-                          ),
-                        ),
-                      if (onAttachments != null)
-                        const PopupMenuItem(
-                          value: 'attachments',
-                          child: ListTile(
-                            leading: Icon(Icons.photo_library_outlined),
-                            title: Text('Anexos'),
-                          ),
-                        ),
-                      const PopupMenuItem(
-                        value: 'delete',
-                        child: ListTile(
-                          leading: Icon(Icons.delete),
-                          title: Text('Excluir'),
-                        ),
-                      ),
-                    ],
+                  IconButton(
+                    tooltip: 'Ações',
+                    onPressed: () => _showActions(context),
+                    icon: Icon(Icons.more_vert, size: res.iconSize),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: res.spacingMd),
               Text(
                 order.problemDescription,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: res.spacingMd),
               Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                spacing: res.spacingMd,
+                runSpacing: res.spacingMd,
                 children: [
                   Chip(
                     label: Text('Total ${AppFormatters.currency(order.total)}'),
@@ -551,29 +490,120 @@ class _WorkOrderCard extends StatelessWidget {
                     ),
                 ],
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: res.spacingMd),
               Wrap(
-                spacing: 8,
+                spacing: res.spacingMd,
                 children: [
                   IconButton.filledTonal(
                     tooltip: 'Ligar',
                     onPressed: () => AppLaunchers.phone(order.phone),
-                    icon: const Icon(Icons.call),
+                    icon: Icon(Icons.call, size: res.iconSize),
                   ),
                   IconButton.filledTonal(
                     tooltip: 'WhatsApp',
                     onPressed: () => AppLaunchers.whatsapp(order.whatsapp),
-                    icon: const Icon(Icons.chat),
+                    icon: Icon(Icons.chat, size: res.iconSize),
                   ),
                   IconButton.filledTonal(
                     tooltip: 'Localização',
                     onPressed: () => AppLaunchers.maps(
                       order.mapLink ?? order.serviceAddress,
                     ),
-                    icon: const Icon(Icons.location_on_outlined),
+                    icon: Icon(Icons.location_on_outlined, size: res.iconSize),
                   ),
                 ],
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showActions(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Text('Ações da OS', style: TextStyle(fontWeight: FontWeight.w600)),
+              ),
+              ListTile(
+                leading: const Icon(Icons.edit),
+                title: const Text('Editar'),
+                onTap: () { Navigator.pop(ctx); onEdit(); },
+              ),
+              ListTile(
+                leading: const Icon(Icons.task_alt),
+                title: const Text('Concluir'),
+                onTap: () { Navigator.pop(ctx); onComplete(); },
+              ),
+              if (onApprove != null)
+                ListTile(
+                  leading: const Icon(Icons.thumb_up_alt_outlined),
+                  title: const Text('Aprovar e transformar em OS'),
+                  onTap: () { Navigator.pop(ctx); onApprove?.call(); },
+                ),
+              ListTile(
+                leading: const Icon(Icons.copy),
+                title: const Text('Duplicar'),
+                onTap: () { Navigator.pop(ctx); onDuplicate(); },
+              ),
+              if (onPdf != null)
+                ListTile(
+                  leading: const Icon(Icons.picture_as_pdf_outlined),
+                  title: const Text('Visualizar PDF'),
+                  onTap: () { Navigator.pop(ctx); onPdf?.call(); },
+                ),
+              if (onSend != null)
+                ListTile(
+                  leading: const Icon(Icons.ios_share),
+                  title: const Text('Enviar OS'),
+                  onTap: () { Navigator.pop(ctx); onSend?.call(); },
+                ),
+              if (onRemoteSign != null)
+                ListTile(
+                  leading: const Icon(Icons.send_outlined),
+                  title: const Text('Enviar para assinar'),
+                  onTap: () { Navigator.pop(ctx); onRemoteSign?.call(); },
+                ),
+              if (onAttachSigned != null)
+                ListTile(
+                  leading: const Icon(Icons.attach_file),
+                  title: const Text('Anexar OS assinada'),
+                  onTap: () { Navigator.pop(ctx); onAttachSigned?.call(); },
+                ),
+              if (onOpenSigned != null)
+                ListTile(
+                  leading: const Icon(Icons.open_in_new),
+                  title: const Text('Abrir OS assinada'),
+                  onTap: () { Navigator.pop(ctx); onOpenSigned?.call(); },
+                ),
+              if (onRemoveSigned != null)
+                ListTile(
+                  leading: const Icon(Icons.delete_outline),
+                  title: const Text('Remover OS assinada'),
+                  onTap: () { Navigator.pop(ctx); onRemoveSigned?.call(); },
+                ),
+              if (onAttachments != null)
+                ListTile(
+                  leading: const Icon(Icons.photo_library_outlined),
+                  title: const Text('Anexos'),
+                  onTap: () { Navigator.pop(ctx); onAttachments?.call(); },
+                ),
+              ListTile(
+                leading: const Icon(Icons.delete, color: Colors.red),
+                title: const Text('Excluir', style: TextStyle(color: Colors.red)),
+                onTap: () { Navigator.pop(ctx); onDelete(); },
+              ),
+              const SizedBox(height: 16),
             ],
           ),
         ),
@@ -588,11 +618,13 @@ class WorkOrderFormScreen extends StatefulWidget {
     required this.repository,
     this.attachmentService,
     this.order,
+    this.initialStatus,
   });
 
   final AppRepository repository;
   final AttachmentService? attachmentService;
   final WorkOrder? order;
+  final String? initialStatus;
 
   @override
   State<WorkOrderFormScreen> createState() => _WorkOrderFormScreenState();
@@ -679,6 +711,7 @@ class _WorkOrderFormScreenState extends State<WorkOrderFormScreen> {
     if (order == null) {
       _prefix = settings.osPrefix;
       _number = await widget.repository.getNextWorkOrderNumber();
+      _status = widget.initialStatus ?? 'orçamento';
     } else {
       _prefix = order.prefix;
       _number = order.number;
@@ -752,7 +785,11 @@ class _WorkOrderFormScreenState extends State<WorkOrderFormScreen> {
         }
         return Scaffold(
           appBar: AppBar(
-            title: Text(widget.order == null ? 'Nova OS' : 'Editar OS'),
+            title: Text(
+              widget.order == null
+                  ? (_status == 'orçamento' ? 'Novo orçamento' : 'Nova OS')
+                  : 'Editar OS',
+            ),
             actions: [
               IconButton(
                 tooltip: 'Salvar',
@@ -799,8 +836,12 @@ class _WorkOrderFormScreenState extends State<WorkOrderFormScreen> {
                       onPressed: _status == 'concluído' || _status == 'pago'
                           ? null
                           : () async {
+                              final previousStatus = _status;
                               setState(() => _status = 'concluído');
-                              await _save();
+                              final saved = await _save();
+                              if (!saved && mounted) {
+                                setState(() => _status = previousStatus);
+                              }
                             },
                       icon: const Icon(Icons.task_alt),
                       label: const Text('Concluir'),
@@ -885,83 +926,90 @@ class _WorkOrderFormScreenState extends State<WorkOrderFormScreen> {
               ? 'Informe o cliente.'
               : null,
         ),
-        const SizedBox(height: 12),
-        TextFormField(
-          controller: _company,
-          decoration: const InputDecoration(
-            labelText: 'Empresa/solicitante',
-            prefixIcon: Icon(Icons.business_outlined),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Row(
+        ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          title: const Text('Contato e local do serviço'),
+          subtitle: const Text('Opcional'),
           children: [
-            Expanded(
-              child: TextFormField(
-                controller: _phone,
-                decoration: const InputDecoration(labelText: 'Telefone'),
-                keyboardType: TextInputType.phone,
-                inputFormatters: [AppFormatters.phoneMask()],
+            TextFormField(
+              controller: _company,
+              decoration: const InputDecoration(
+                labelText: 'Empresa/solicitante',
+                prefixIcon: Icon(Icons.business_outlined),
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: TextFormField(
-                controller: _whatsapp,
-                decoration: const InputDecoration(labelText: 'WhatsApp'),
-                keyboardType: TextInputType.phone,
-                inputFormatters: [AppFormatters.phoneMask()],
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    controller: _phone,
+                    decoration: const InputDecoration(labelText: 'Telefone'),
+                    keyboardType: TextInputType.phone,
+                    inputFormatters: [AppFormatters.phoneMask()],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextFormField(
+                    controller: _whatsapp,
+                    decoration: const InputDecoration(labelText: 'WhatsApp'),
+                    keyboardType: TextInputType.phone,
+                    inputFormatters: [AppFormatters.phoneMask()],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _address,
+              decoration: const InputDecoration(
+                labelText: 'Endereço do serviço',
+                prefixIcon: Icon(Icons.home_work_outlined),
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        TextFormField(
-          controller: _address,
-          decoration: const InputDecoration(
-            labelText: 'Endereço do serviço',
-            prefixIcon: Icon(Icons.home_work_outlined),
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextFormField(
-          controller: _zipCode,
-          decoration: const InputDecoration(
-            labelText: 'CEP',
-            prefixIcon: Icon(Icons.markunread_mailbox_outlined),
-            hintText: '00000-000',
-          ),
-          keyboardType: TextInputType.number,
-          inputFormatters: [AppFormatters.cepMask()],
-          validator: (value) => AppFormatters.isValidCepSize(value ?? '')
-              ? null
-              : 'CEP incompleto.',
-        ),
-        const SizedBox(height: 12),
-        TextFormField(
-          controller: _map,
-          decoration: const InputDecoration(
-            labelText: 'Localização/link',
-            prefixIcon: Icon(Icons.location_on_outlined),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            OutlinedButton.icon(
-              onPressed: () => AppLaunchers.maps(
-                _map.text.trim().isNotEmpty ? _map.text : _address.text,
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _zipCode,
+              decoration: const InputDecoration(
+                labelText: 'CEP',
+                prefixIcon: Icon(Icons.markunread_mailbox_outlined),
+                hintText: '00000-000',
               ),
-              icon: const Icon(Icons.map_outlined),
-              label: const Text('Abrir no mapa'),
+              keyboardType: TextInputType.number,
+              inputFormatters: [AppFormatters.cepMask()],
+              validator: (value) => AppFormatters.isValidCepSize(value ?? '')
+                  ? null
+                  : 'CEP incompleto.',
             ),
-            OutlinedButton.icon(
-              onPressed: _useCurrentLocation,
-              icon: const Icon(Icons.my_location_outlined),
-              label: const Text('Usar localização atual'),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _map,
+              decoration: const InputDecoration(
+                labelText: 'Localização/link',
+                prefixIcon: Icon(Icons.location_on_outlined),
+              ),
             ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () => AppLaunchers.maps(
+                    _map.text.trim().isNotEmpty ? _map.text : _address.text,
+                  ),
+                  icon: const Icon(Icons.map_outlined),
+                  label: const Text('Abrir no mapa'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _useCurrentLocation,
+                  icon: const Icon(Icons.my_location_outlined),
+                  label: const Text('Usar localização atual'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
           ],
         ),
       ],
@@ -983,7 +1031,12 @@ class _WorkOrderFormScreenState extends State<WorkOrderFormScreen> {
               const [
                     'orçamento',
                     'aguardando aprovação',
+                    'aberta',
+                    'aguardando cliente',
+                    'aguardando material',
                     'aprovado',
+                    'recusado',
+                    'vencido',
                     'em andamento',
                     'concluído',
                     'cancelado',
@@ -1017,19 +1070,6 @@ class _WorkOrderFormScreenState extends State<WorkOrderFormScreen> {
             _expectedAt = AppFormatters.parseDate(value);
           }),
         ),
-        const SizedBox(height: 12),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.event_available),
-          title: const Text('Data prevista'),
-          subtitle: Text(
-            _expectedAt == null
-                ? 'Sem previsão'
-                : AppFormatters.date(_expectedAt!),
-          ),
-          trailing: const Icon(Icons.edit_calendar),
-          onTap: _pickExpectedDate,
-        ),
         TextFormField(
           controller: _problem,
           decoration: const InputDecoration(
@@ -1038,9 +1078,6 @@ class _WorkOrderFormScreenState extends State<WorkOrderFormScreen> {
           ),
           minLines: 4,
           maxLines: 7,
-          validator: (value) => value == null || value.trim().isEmpty
-              ? 'Descreva a solicitação.'
-              : null,
         ),
       ],
     );
@@ -1150,10 +1187,12 @@ class _WorkOrderFormScreenState extends State<WorkOrderFormScreen> {
   }
 
   Widget _buildFinancialSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      initiallyExpanded: true,
+      title: const Text('Valores e pagamento'),
+      subtitle: Text('Total: ${AppFormatters.currency(_total)}'),
       children: [
-        const SectionHeader(title: 'Financeiro'),
         Row(
           children: [
             Expanded(
@@ -1302,13 +1341,11 @@ class _WorkOrderFormScreenState extends State<WorkOrderFormScreen> {
   }
 
   Widget _buildSignatureSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      title: const Text('Assinatura e anexos'),
+      subtitle: Text('Status remoto: $_remoteSignatureStatus'),
       children: [
-        SectionHeader(
-          title: 'Assinatura',
-          subtitle: 'Status remoto: $_remoteSignatureStatus',
-        ),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -1382,10 +1419,11 @@ class _WorkOrderFormScreenState extends State<WorkOrderFormScreen> {
   }
 
   Widget _buildNotesSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      title: const Text('Observações'),
+      subtitle: const Text('Informações para o cliente e uso interno'),
       children: [
-        const SectionHeader(title: 'Observações'),
         TextFormField(
           controller: _customerNotes,
           decoration: const InputDecoration(
@@ -1704,7 +1742,11 @@ class _WorkOrderFormScreenState extends State<WorkOrderFormScreen> {
       serviceAddress: _address.text.trim(),
       zipCode: _zipCode.text.trim(),
       mapLink: _map.text.trim(),
-      problemDescription: _problem.text.trim(),
+      problemDescription: _problem.text.trim().isNotEmpty
+          ? _problem.text.trim()
+          : _services.firstOrNull?.description ??
+                _services.firstOrNull?.name ??
+                '',
       services: _services,
       materials: _materials,
       laborValue: _laborValue,
@@ -1728,20 +1770,101 @@ class _WorkOrderFormScreenState extends State<WorkOrderFormScreen> {
     );
   }
 
-  Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+  Future<bool> _save() async {
+    if (!_formKey.currentState!.validate()) return false;
+    if (widget.order == null && _services.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Adicione pelo menos um serviço.')),
+      );
+      return false;
+    }
+    if ((_status == 'orçamento' || _status == 'aguardando aprovação') &&
+        _total <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Informe um valor válido para o orçamento.'),
+        ),
+      );
+      return false;
+    }
     final order = _buildOrder();
     if (order.status == 'concluído' || order.status == 'pago') {
-      await widget.repository.completeWorkOrder(order);
+      final allowInsufficientStock = await _confirmWorkOrderCompletion(
+        context,
+        widget.repository,
+        order,
+      );
+      if (allowInsufficientStock == null) return false;
+      await widget.repository.completeWorkOrder(
+        order,
+        allowInsufficientStock: allowInsufficientStock,
+      );
     } else {
       await widget.repository.saveWorkOrder(order);
     }
-    if (!mounted) return;
+    if (!mounted) return true;
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(const SnackBar(content: Text('Ordem de serviço salva.')));
     Navigator.pop(context);
+    return true;
   }
+}
+
+Future<bool?> _confirmWorkOrderCompletion(
+  BuildContext context,
+  AppRepository repository,
+  WorkOrder order,
+) async {
+  final shortages = await repository.getStockShortages(order);
+  if (!context.mounted) return null;
+  final hasShortage = shortages.isNotEmpty;
+  return showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text('Concluir ${order.displayNumber}'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Ao concluir, os materiais serão baixados do estoque e a receita será registrada no financeiro.',
+            ),
+            if (hasShortage) ...[
+              const SizedBox(height: 16),
+              Text(
+                'Estoque insuficiente',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: Theme.of(context).colorScheme.error,
+                ),
+              ),
+              const SizedBox(height: 6),
+              for (final shortage in shortages)
+                Text(
+                  '• ${shortage.material.name}: disponível '
+                  '${shortage.material.quantity}, necessário '
+                  '${shortage.requestedQuantity}',
+                ),
+              const SizedBox(height: 8),
+              const Text('Se continuar, o saldo desses materiais será zerado.'),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton.icon(
+          onPressed: () => Navigator.pop(context, hasShortage),
+          icon: const Icon(Icons.task_alt),
+          label: Text(hasShortage ? 'Concluir mesmo assim' : 'Concluir'),
+        ),
+      ],
+    ),
+  );
 }
 
 class _HeaderCard extends StatelessWidget {

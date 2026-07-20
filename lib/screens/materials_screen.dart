@@ -5,6 +5,7 @@ import '../repositories/app_repository.dart';
 import '../services/attachment_service.dart';
 import '../utils/app_formatters.dart';
 import '../utils/app_launchers.dart';
+import '../utils/app_responsive.dart';
 import '../widgets/common_widgets.dart';
 import 'contacts_screen.dart';
 
@@ -33,6 +34,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final res = AppResponsive(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Insumos e estoque')),
       floatingActionButton: FloatingActionButton.extended(
@@ -68,7 +70,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
                   (sum, item) => sum + item.totalCost,
                 );
                 return ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                  padding: res.screenPadding,
                   children: [
                     Card(
                       child: ListTile(
@@ -77,10 +79,10 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
                         subtitle: Text(AppFormatters.currency(stockValue)),
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    SizedBox(height: res.spacingMd),
                     ...materials.map(
                       (material) => Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
+                        padding: EdgeInsets.only(bottom: res.spacingSm),
                         child: _MaterialCard(
                           material: material,
                           onEdit: () => _openForm(material),
@@ -145,7 +147,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
     final note = TextEditingController();
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+          builder: (context) => AlertDialog(
         title: Text('Repor ${material.name}'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -158,7 +160,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
               keyboardType: TextInputType.number,
               inputFormatters: AppFormatters.decimalInput,
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: AppResponsive(context).spacingMd),
             TextField(
               controller: unitCost,
               decoration: const InputDecoration(
@@ -167,7 +169,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
               keyboardType: TextInputType.number,
               inputFormatters: AppFormatters.currencyInput,
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: AppResponsive(context).spacingMd),
             TextField(
               controller: note,
               decoration: const InputDecoration(labelText: 'Observação'),
@@ -208,13 +210,13 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
       context: context,
       showDragHandle: true,
       builder: (context) => ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(AppResponsive(context).spacingXl),
         children: [
           Text(
             'Movimentações de ${material.name}',
             style: Theme.of(context).textTheme.titleLarge,
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: AppResponsive(context).spacingMd),
           if (movements.isEmpty)
             const ListTile(title: Text('Nenhuma movimentação registrada.')),
           ...movements.map(
@@ -260,6 +262,7 @@ class _MaterialCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final res = AppResponsive(context);
     final scheme = Theme.of(context).colorScheme;
     return Card(
       color: material.isLowStock
@@ -269,7 +272,7 @@ class _MaterialCard extends StatelessWidget {
         onTap: onEdit,
         borderRadius: BorderRadius.circular(8),
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: res.cardPadding,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -281,7 +284,7 @@ class _MaterialCard extends StatelessWidget {
                         : Icons.inventory_2_outlined,
                     color: material.isLowStock ? scheme.error : scheme.primary,
                   ),
-                  const SizedBox(width: 10),
+                  SizedBox(width: res.spacingSm),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -343,10 +346,10 @@ class _MaterialCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: res.spacingMd),
               Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                spacing: res.spacingMd,
+                runSpacing: res.spacingMd,
                 children: [
                   Chip(
                     label: Text(
@@ -422,11 +425,16 @@ class _MaterialFormScreenState extends State<MaterialFormScreen> {
   late final _notes = TextEditingController(text: widget.material?.notes ?? '');
   late final String _id = widget.material?.id ?? widget.repository.newId();
   String? _supplierId;
+  late bool _controlStock;
 
   @override
   void initState() {
     super.initState();
     _supplierId = widget.material?.supplierId;
+    _controlStock =
+        widget.material == null ||
+        widget.material!.quantity > 0 ||
+        widget.material!.minimumQuantity > 0;
   }
 
   @override
@@ -448,6 +456,7 @@ class _MaterialFormScreenState extends State<MaterialFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final res = AppResponsive(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.material == null ? 'Novo insumo' : 'Editar insumo'),
@@ -466,7 +475,7 @@ class _MaterialFormScreenState extends State<MaterialFormScreen> {
           builder: (context, snapshot) {
             final suppliers = snapshot.data ?? const <Contact>[];
             return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+              padding: res.screenPadding,
               children: [
                 TextFormField(
                   controller: _name,
@@ -478,15 +487,7 @@ class _MaterialFormScreenState extends State<MaterialFormScreen> {
                       ? 'Informe o material.'
                       : null,
                 ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _category,
-                  decoration: const InputDecoration(
-                    labelText: 'Categoria',
-                    prefixIcon: Icon(Icons.category_outlined),
-                  ),
-                ),
-                const SizedBox(height: 12),
+                SizedBox(height: res.spacingLg),
                 TextFormField(
                   controller: _unit,
                   decoration: const InputDecoration(
@@ -494,33 +495,7 @@ class _MaterialFormScreenState extends State<MaterialFormScreen> {
                     prefixIcon: Icon(Icons.straighten),
                   ),
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextFormField(
-                        controller: _quantity,
-                        decoration: const InputDecoration(
-                          labelText: 'Quantidade atual',
-                        ),
-                        keyboardType: TextInputType.number,
-                        inputFormatters: AppFormatters.decimalInput,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: TextFormField(
-                        controller: _minimum,
-                        decoration: const InputDecoration(
-                          labelText: 'Quantidade mínima',
-                        ),
-                        keyboardType: TextInputType.number,
-                        inputFormatters: AppFormatters.decimalInput,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
+                SizedBox(height: res.spacingLg),
                 TextFormField(
                   controller: _unitCost,
                   decoration: const InputDecoration(
@@ -529,48 +504,109 @@ class _MaterialFormScreenState extends State<MaterialFormScreen> {
                   ),
                   keyboardType: TextInputType.number,
                   inputFormatters: AppFormatters.currencyInput,
+                  validator: (value) =>
+                      AppFormatters.parseCurrency(value ?? '') <= 0
+                      ? 'Informe um valor maior que zero.'
+                      : null,
                 ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String?>(
-                  initialValue: _supplierId,
-                  decoration: const InputDecoration(
-                    labelText: 'Fornecedor vinculado',
-                    prefixIcon: Icon(Icons.local_shipping_outlined),
+                SizedBox(height: res.spacingLg),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _controlStock,
+                  onChanged: (value) => setState(() => _controlStock = value),
+                  title: const Text('Controlar estoque deste material'),
+                  subtitle: const Text(
+                    'Ative para receber alerta e baixar o saldo nas OS.',
                   ),
-                  items: [
-                    const DropdownMenuItem<String?>(
-                      value: null,
-                      child: Text('Sem fornecedor'),
-                    ),
-                    ...suppliers.map(
-                      (supplier) => DropdownMenuItem<String?>(
-                        value: supplier.id,
-                        child: Text(supplier.name),
+                  secondary: const Icon(Icons.inventory_outlined),
+                ),
+                if (_controlStock) ...[
+                  SizedBox(height: res.spacingXs),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: _quantity,
+                          decoration: const InputDecoration(
+                            labelText: 'Quantidade atual',
+                          ),
+                          keyboardType: TextInputType.number,
+                          inputFormatters: AppFormatters.decimalInput,
+                        ),
+                      ),
+                      SizedBox(width: res.spacingLg),
+                      Expanded(
+                        child: TextFormField(
+                          controller: _minimum,
+                          decoration: const InputDecoration(
+                            labelText: 'Alerta em',
+                            helperText: 'Mínimo desejado',
+                          ),
+                          keyboardType: TextInputType.number,
+                          inputFormatters: AppFormatters.decimalInput,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  title: const Text('Detalhes opcionais'),
+                  subtitle: const Text(
+                    'Categoria, fornecedor, compra e observações',
+                  ),
+                  children: [
+                    TextFormField(
+                      controller: _category,
+                      decoration: const InputDecoration(
+                        labelText: 'Categoria',
+                        prefixIcon: Icon(Icons.category_outlined),
                       ),
                     ),
+                    SizedBox(height: res.spacingLg),
+                    DropdownButtonFormField<String?>(
+                      initialValue: _supplierId,
+                      decoration: const InputDecoration(
+                        labelText: 'Fornecedor vinculado',
+                        prefixIcon: Icon(Icons.local_shipping_outlined),
+                      ),
+                      items: [
+                        const DropdownMenuItem<String?>(
+                          value: null,
+                          child: Text('Sem fornecedor'),
+                        ),
+                        ...suppliers.map(
+                          (supplier) => DropdownMenuItem<String?>(
+                            value: supplier.id,
+                            child: Text(supplier.name),
+                          ),
+                        ),
+                      ],
+                      onChanged: (value) => setState(() => _supplierId = value),
+                    ),
+                    SizedBox(height: res.spacingLg),
+                    TextFormField(
+                      controller: _purchaseLink,
+                      decoration: const InputDecoration(
+                        labelText: 'Link do site onde compra',
+                        prefixIcon: Icon(Icons.link),
+                      ),
+                    ),
+                    SizedBox(height: res.spacingLg),
+                    TextFormField(
+                      controller: _notes,
+                      decoration: const InputDecoration(
+                        labelText: 'Observações',
+                        prefixIcon: Icon(Icons.notes_outlined),
+                      ),
+                      minLines: 3,
+                      maxLines: 5,
+                    ),
+                    SizedBox(height: res.spacingMd),
                   ],
-                  onChanged: (value) => setState(() => _supplierId = value),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _purchaseLink,
-                  decoration: const InputDecoration(
-                    labelText: 'Link do site onde compra',
-                    prefixIcon: Icon(Icons.link),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _notes,
-                  decoration: const InputDecoration(
-                    labelText: 'Observações',
-                    prefixIcon: Icon(Icons.notes_outlined),
-                  ),
-                  minLines: 3,
-                  maxLines: 5,
                 ),
                 if (widget.attachmentService != null) ...[
-                  const SizedBox(height: 16),
+                  SizedBox(height: res.spacingXl),
                   OutlinedButton.icon(
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute(
@@ -594,7 +630,7 @@ class _MaterialFormScreenState extends State<MaterialFormScreen> {
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(res.spacingXl),
           child: FilledButton.icon(
             onPressed: _save,
             icon: const Icon(Icons.save),
@@ -615,8 +651,12 @@ class _MaterialFormScreenState extends State<MaterialFormScreen> {
             ? 'Geral'
             : _category.text.trim(),
         unit: _unit.text.trim().isEmpty ? 'unidade' : _unit.text.trim(),
-        quantity: AppFormatters.parseCurrency(_quantity.text),
-        minimumQuantity: AppFormatters.parseCurrency(_minimum.text),
+        quantity: _controlStock
+            ? AppFormatters.parseCurrency(_quantity.text)
+            : 0,
+        minimumQuantity: _controlStock
+            ? AppFormatters.parseCurrency(_minimum.text)
+            : 0,
         unitCost: AppFormatters.parseCurrency(_unitCost.text),
         supplierId: _supplierId,
         purchaseLink: _purchaseLink.text.trim(),

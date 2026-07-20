@@ -1,0 +1,104 @@
+{% extends "layout.html" %}
+{% block title %}Instalações Trial{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h5 class="card-title mb-0"><i class="bi bi-speedometer"></i> Instalações do Sistema (Trials)</h5>
+    <span class="badge bg-primary fs-6">Ativos: {{ trials|selectattr('status', 'equalto', 'ATIVO')|list|length }}</span>
+</div>
+
+<div class="alert alert-info d-flex align-items-center" role="alert">
+    <i class="bi bi-info-circle-fill me-2"></i>
+    <div>
+        Trials agora expiram automaticamente após <strong>15 dias</strong>. Aqui você visualiza quem instalou o sistema.
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 table-striped table-bordered">
+            <thead class="table-light">
+                <tr>
+                    <th style="width: 30%;">Cliente / Loja</th>
+                    <th style="width: 25%;">Hardware ID (HWID)</th>
+                    <th>Data Início</th>
+                    <th>Localização (IP)</th>
+                    <th class="text-center">Status</th>
+                    <th class="text-center">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for trial in trials %}
+                <tr>
+                    <td>
+                        {% if trial.nome %}
+                            <div class="d-flex flex-column">
+                                <span class="fw-bold text-dark">{{ trial.nome }}</span>
+                                <div class="mt-1">
+                                    {% if trial.whatsapp %}
+                                        <a href="https://wa.me/55{{ trial.whatsapp|replace(' ','')|replace('-','')|replace('(','')|replace(')','') }}" 
+                                           target="_blank" class="btn btn-sm btn-success py-0 px-2 mb-1" style="font-size: 0.85em;" title="Chamar no WhatsApp">
+                                            <i class="bi bi-whatsapp"></i> {{ trial.whatsapp }}
+                                        </a>
+                                    {% endif %}
+                                    {% if trial.email %}
+                                        <div class="text-muted" style="font-size: 0.85em;">
+                                            <i class="bi bi-envelope"></i> {{ trial.email }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% else %}
+                            <span class="text-muted fst-italic">
+                                <i class="bi bi-person-slash"></i> Cadastro Pendente
+                                <br><small style="font-size: 0.75em;">(Versão antiga)</small>
+                            </span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <code class="text-dark">{{ trial.hwid }}</code>
+                    </td>
+
+                    <td>{{ trial.data_inicio.strftime('%d/%m/%Y') }}</td>
+
+                    <td>
+                        <div class="d-flex align-items-center">
+                            {% if trial.localizacao and trial.localizacao != 'IP Não Registrado' %}
+                                <a href="https://whatismyipaddress.com/ip/{{ trial.localizacao }}" target="_blank" class="text-decoration-none">
+                                    <i class="bi bi-geo-alt-fill text-danger me-1"></i> {{ trial.localizacao }}
+                                </a>
+                            {% else %}
+                                <span class="text-muted">Não rastreado</span>
+                            {% endif %}
+                        </div>
+                    </td>
+
+                    <td class="text-center">
+                        {% if trial.status == 'ATIVO' %}
+                            <span class="badge bg-success">ATIVO</span>
+                            <div class="text-primary fw-bold small mt-1">{{ trial.dias_restantes }} dias restantes</div>
+                        {% else %}
+                            <span class="badge bg-secondary">EXPIRADO</span>
+                        {% endif %}
+                    </td>
+
+                    <td class="text-center">
+                        <button class="btn btn-sm btn-outline-secondary" title="Copiar HWID" onclick="navigator.clipboard.writeText('{{ trial.hwid }}')">
+                            <i class="bi bi-clipboard"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">
+                        <i class="bi bi-inbox fs-4 d-block mb-2"></i>
+                        Nenhuma instalação trial registrada no sistema.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

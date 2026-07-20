@@ -1,0 +1,106 @@
+{% extends "layout.html" %}
+{% block title %}Gastos{% endblock %}
+{% block content %}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Gastos</h1>
+        <p class="text-muted mb-0">Despesas do servidor e do negocio.</p>
+    </div>
+    <a href="{{ url_for('admin_expense_new') }}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Novo gasto</a>
+</div>
+
+<section class="page-card p-3 mb-4">
+    <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label">De</label>
+            <input type="date" name="data_inicio" class="form-control" value="{{ filters.data_inicio }}">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Ate</label>
+            <input type="date" name="data_fim" class="form-control" value="{{ filters.data_fim }}">
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Categoria</label>
+            <select name="categoria" class="form-select">
+                <option value="">Todas</option>
+                {% for category in categories %}
+                    <option value="{{ category }}" {% if filters.categoria == category %}selected{% endif %}>{{ category }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2 d-grid">
+            <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i> Filtrar</button>
+        </div>
+    </form>
+</section>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="metric-card p-3">
+            <div class="text-muted small">Total do periodo</div>
+            <div class="h4 mb-0">{{ total|currency_br }}</div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <section class="page-card p-3">
+            <h2 class="h6 mb-3">Por categoria</h2>
+            <div class="d-flex flex-wrap gap-2">
+                {% for row in totals_by_category %}
+                    <span class="badge text-bg-light border">{{ row.categoria }}: {{ row.total|currency_br }}</span>
+                {% else %}
+                    <span class="text-muted">Sem gastos no periodo.</span>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+</div>
+
+<section class="page-card p-0">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Descricao</th>
+                    <th>Categoria</th>
+                    <th>Data</th>
+                    <th>Recorrencia</th>
+                    <th class="text-end">Valor</th>
+                    <th class="text-end">Acoes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for expense in expenses %}
+                    <tr>
+                        <td>
+                            <strong>{{ expense.descricao }}</strong>
+                            {% if expense.observacoes %}<span class="d-block small text-muted">{{ expense.observacoes }}</span>{% endif %}
+                        </td>
+                        <td>{{ expense.categoria or '-' }}</td>
+                        <td>{{ expense.data_gasto.strftime('%d/%m/%Y') if expense.data_gasto else '-' }}</td>
+                        <td>
+                            {% if expense.recorrente %}
+                                <span class="badge text-bg-info">{{ expense.frequencia or 'recorrente' }}</span>
+                            {% else %}
+                                <span class="badge text-bg-light">unico</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end fw-semibold">{{ expense.valor|currency_br }}</td>
+                        <td class="text-end">
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ url_for('admin_expense_edit', expense_id=expense.id) }}" class="btn btn-outline-primary" title="Editar"><i class="bi bi-pencil"></i></a>
+                                <form method="post" action="{{ url_for('admin_expense_delete', expense_id=expense.id) }}" onsubmit="return confirm('Excluir este gasto?');">
+                                    <button class="btn btn-outline-danger" type="submit" title="Excluir"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6" class="text-center text-muted py-4">Nenhum gasto cadastrado para o periodo.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% endblock %}

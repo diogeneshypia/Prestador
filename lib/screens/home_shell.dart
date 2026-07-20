@@ -9,6 +9,8 @@ import '../services/backup_service.dart';
 import '../services/cloud_backup_service.dart';
 import '../services/pdf_service.dart';
 import '../services/subscription_service.dart';
+import '../utils/app_constants.dart';
+import '../utils/app_responsive.dart';
 import 'agenda_screen.dart';
 import 'backup_screen.dart';
 import 'contacts_screen.dart';
@@ -17,6 +19,7 @@ import 'finance_screen.dart';
 import 'materials_screen.dart';
 import 'plans_screen.dart';
 import 'premium_promo_screen.dart';
+import 'quote_calculator_screen.dart';
 import 'reports_screen.dart';
 import 'services_screen.dart';
 import 'settings_screen.dart';
@@ -52,9 +55,43 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   late CompanySettings _settings = widget.initialSettings;
   int _index = 0;
+  bool _syncingSubscription = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncSubscription();
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _syncSubscription();
+    }
+  }
+
+  Future<void> _syncSubscription() async {
+    if (_syncingSubscription) return;
+    _syncingSubscription = true;
+    try {
+      await widget.subscriptionService.verifySubscription();
+      if (mounted) setState(() {});
+    } finally {
+      _syncingSubscription = false;
+    }
+  }
 
   Future<void> _reloadSettings() async {
     final settings = await widget.repository.getSettings();
@@ -69,6 +106,7 @@ class _HomeShellState extends State<HomeShell> {
       DashboardScreen(
         repository: widget.repository,
         pdfService: widget.pdfService,
+        attachmentService: widget.attachmentService,
         subscriptionService: widget.subscriptionService,
         onBlocked: _showPremium,
         onOpenTab: (index) => setState(() => _index = index),
@@ -84,6 +122,11 @@ class _HomeShellState extends State<HomeShell> {
       ContactsScreen(
         repository: widget.repository,
         attachmentService: widget.attachmentService,
+        subscriptionService: widget.subscriptionService,
+        onBlocked: _showPremium,
+      ),
+      QuoteCalculatorScreen(
+        repository: widget.repository,
         subscriptionService: widget.subscriptionService,
         onBlocked: _showPremium,
       ),
@@ -113,11 +156,15 @@ class _HomeShellState extends State<HomeShell> {
       ),
     ];
 
+    final res = AppResponsive(context);
     return Scaffold(
       body: SafeArea(child: screens[_index]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (value) => setState(() => _index = value),
+        labelBehavior: res.isPhone
+            ? NavigationDestinationLabelBehavior.onlyShowSelected
+            : NavigationDestinationLabelBehavior.alwaysShow,
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.dashboard_outlined),
@@ -128,6 +175,11 @@ class _HomeShellState extends State<HomeShell> {
             icon: Icon(Icons.contacts_outlined),
             selectedIcon: Icon(Icons.contacts),
             label: 'Contatos',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.calculate_outlined),
+            selectedIcon: Icon(Icons.calculate),
+            label: 'Calcular',
           ),
           NavigationDestination(
             icon: Icon(Icons.assignment_outlined),
@@ -162,7 +214,7 @@ class _HomeShellState extends State<HomeShell> {
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => PremiumPromoScreen(
-          onContinueFree: () => Navigator.pop(context),
+          onContinueFree: () async => Navigator.pop(context),
           openPlans: () async {
             await Navigator.of(context).pushReplacement(
               MaterialPageRoute(
@@ -171,6 +223,23 @@ class _HomeShellState extends State<HomeShell> {
                 ),
               ),
             );
+          },
+          onSubscribeNow: () async {
+            final result = await widget.subscriptionService.openCheckout(
+              MercadoPagoPlan.proMonthly,
+            );
+            if (!mounted) return;
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(result.message)));
+          },
+          onVerifyPaid: () async {
+            final result = await widget.subscriptionService
+                .verifySubscription();
+            if (!mounted) return;
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(result.message)));
           },
         ),
       ),
@@ -259,8 +328,7 @@ class _MoreScreen extends StatelessWidget {
       ),
       _MenuItem(
         title: 'Configurações',
-        subtitle:
-            '${settings.name} • OS ${settings.osPrefix}${settings.nextOsNumber}',
+        subtitle: 'Dados da empresa, OS, plano e backup',
         icon: Icons.settings_outlined,
         page: SettingsScreen(
           repository: repository,

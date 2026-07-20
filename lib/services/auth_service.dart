@@ -1,140 +1,108 @@
 import 'dart:async';
+import 'dart:io';
 
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:google_sign_in/google_sign_in.dart';
+import 'package:flutter/foundation.dart';
+
+import 'backend_auth_service.dart';
 
 class AuthService {
+  AuthService(this._backend);
+
+  final BackendAuthService _backend;
+  final _authState = StreamController<AppAuthUser?>.broadcast();
+  AppAuthUser? _currentUser;
   bool _initialized = false;
   Object? _initializationError;
-  bool _googleInitialized = false;
 
   bool get isConfigured => _initialized && _initializationError == null;
   Object? get initializationError => _initializationError;
-  User? get currentUser =>
-      isConfigured ? FirebaseAuth.instance.currentUser : null;
-  String? get currentUserId => currentUser?.uid;
+  AppAuthUser? get currentUser => _currentUser;
+  String? get currentUserId => _currentUser?.id;
+  String? get backendConnectionWarning => null;
 
   Future<void> initialize() async {
-    if (_initialized || _initializationError != null) return;
+    if (_initialized) return;
     try {
-      if (Firebase.apps.isEmpty) {
-        await Firebase.initializeApp();
-      }
+      final session = await _backend.restoreSession();
+      _currentUser = session?.user;
       _initialized = true;
-    } catch (error) {
+      debugPrint('[AuthService] Servidor GestUpSystem inicializado.');
+    } catch (error, stackTrace) {
       _initializationError = error;
+      _initialized = true;
+      debugPrint('[AuthService] Falha ao conectar ao Fly.io: $error');
+      debugPrintStack(stackTrace: stackTrace);
     }
   }
 
-  Stream<User?> authStateChanges() {
-    if (!isConfigured) return Stream<User?>.value(null);
-    return FirebaseAuth.instance.authStateChanges();
+  Stream<AppAuthUser?> authStateChanges() async* {
+    yield _currentUser;
+    yield* _authState.stream;
   }
 
-  Future<UserCredential> signInWithEmail(String email, String password) async {
-    _ensureConfigured();
+  Future<void> signInWithEmail(String email, String password) async {
     try {
-      return await FirebaseAuth.instance.signInWithEmailAndPassword(
-        email: email.trim(),
-        password: password,
-      );
-    } on FirebaseAuthException catch (error) {
-      throw AuthFriendlyException(_mapFirebaseError(error));
+      final session = await _backend.login(email: email, password: password);
+      _setUser(session.user);
+    } on BackendAuthException catch (error) {
+      throw AuthFriendlyException(error.message);
     }
   }
 
-  Future<UserCredential> createUserWithEmail(
-    String email,
-    String password,
-  ) async {
-    _ensureConfigured();
+  Future<void> createUserWithEmail(String email, String password) async {
     try {
-      return await FirebaseAuth.instance.createUserWithEmailAndPassword(
-        email: email.trim(),
-        password: password,
-      );
-    } on FirebaseAuthException catch (error) {
-      throw AuthFriendlyException(_mapFirebaseError(error));
+      final session = await _backend.register(email: email, password: password);
+      _setUser(session.user);
+    } on BackendAuthException catch (error) {
+      throw AuthFriendlyException(error.message);
     }
   }
 
-  Future<void> sendPasswordReset(String email) async {
-    _ensureConfigured();
+  Future<String> sendPasswordReset(String email) async {
     try {
-      await FirebaseAuth.instance.sendPasswordResetEmail(email: email.trim());
-    } on FirebaseAuthException catch (error) {
-      throw AuthFriendlyException(_mapFirebaseError(error));
+      return await _backend.requestPasswordReset(email);
+    } on BackendAuthException catch (error) {
+      throw AuthFriendlyException(error.message);
     }
   }
 
-  Future<UserCredential> signInWithGoogle() async {
-    _ensureConfigured();
+  Future<String> resetPassword(String token, String newPassword) async {
     try {
-      if (!_googleInitialized) {
-        await GoogleSignIn.instance.initialize();
-        _googleInitialized = true;
-      }
-      if (!GoogleSignIn.instance.supportsAuthenticate()) {
-        throw AuthFriendlyException(
-          'Login Google indisponível nesta plataforma.',
-        );
-      }
-      final account = await GoogleSignIn.instance.authenticate();
-      final authentication = account.authentication;
-      final credential = GoogleAuthProvider.credential(
-        idToken: authentication.idToken,
-      );
-      return await FirebaseAuth.instance.signInWithCredential(credential);
-    } on GoogleSignInException catch (error) {
-      if (error.code == GoogleSignInExceptionCode.canceled) {
-        throw AuthFriendlyException('Login Google cancelado.');
-      }
-      throw AuthFriendlyException(
-        'Não foi possível entrar com Google. Verifique a configuração do Firebase/Google Sign-In.',
-      );
-    } on FirebaseAuthException catch (error) {
-      throw AuthFriendlyException(_mapFirebaseError(error));
+      return await _backend.resetPassword(token, newPassword);
+    } on BackendAuthException catch (error) {
+      throw AuthFriendlyException(error.message);
     }
   }
 
   Future<void> signOut() async {
-    if (!isConfigured) return;
-    await FirebaseAuth.instance.signOut();
-    if (_googleInitialized) {
-      await GoogleSignIn.instance.signOut();
-    }
+    await _backend.logout();
+    _setUser(null);
   }
 
-  void _ensureConfigured() {
-    if (!isConfigured) {
-      throw AuthFriendlyException(
-        'Firebase ainda não está configurado. Adicione o google-services.json e configure o projeto antes de usar login.',
-      );
-    }
+  Future<DateTime?> backendConnectedAt() => _backend.connectedAt();
+
+  Future<BackendResponse> authorizedJson(
+    String method,
+    String path, {
+    Map<String, dynamic>? body,
+  }) {
+    return _backend.authorizedJson(method, path, body: body);
   }
 
-  String _mapFirebaseError(FirebaseAuthException error) {
-    switch (error.code) {
-      case 'invalid-email':
-        return 'E-mail inválido.';
-      case 'weak-password':
-        return 'Senha fraca. Use pelo menos 6 caracteres.';
-      case 'user-not-found':
-        return 'Usuário não encontrado.';
-      case 'wrong-password':
-      case 'invalid-credential':
-        return 'E-mail ou senha incorretos.';
-      case 'email-already-in-use':
-        return 'Já existe uma conta com este e-mail.';
-      case 'network-request-failed':
-        return 'Erro de rede. Verifique sua conexão.';
-      case 'too-many-requests':
-        return 'Muitas tentativas. Aguarde um pouco e tente novamente.';
-      default:
-        return error.message ?? 'Não foi possível autenticar.';
-    }
+  Future<HttpClientResponse> authorizedFileRequest(
+    String method,
+    String path, {
+    void Function(HttpClientRequest request)? configure,
+  }) {
+    return _backend.authorizedFileRequest(method, path, configure: configure);
   }
+
+  void _setUser(AppAuthUser? user) {
+    _currentUser = user;
+    _authState.add(user);
+  }
+
+  Future<void> dispose() => _authState.close();
 }
 
 class AuthFriendlyException implements Exception {

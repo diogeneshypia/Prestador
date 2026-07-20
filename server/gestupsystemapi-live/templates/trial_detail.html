@@ -1,0 +1,112 @@
+{% extends "layout.html" %}
+{% block title %}Lead {{ lead.id }}{% endblock %}
+{% block content %}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1">{{ lead.nome_loja or lead.razao_social or 'Lead sem nome' }}</h1>
+        <p class="text-muted mb-0">{{ lead.responsavel or 'Responsavel nao informado' }}{% if lead.cidade or lead.estado %} - {{ lead.cidade }}{% if lead.estado %}/{{ lead.estado }}{% endif %}{% endif %}</p>
+    </div>
+    <div class="d-flex gap-2">
+        {% if whatsapp_url %}
+            <a href="{{ whatsapp_url }}" target="_blank" class="btn btn-success"><i class="bi bi-whatsapp"></i> WhatsApp</a>
+        {% endif %}
+        <a href="{{ cadastrar_url }}" class="btn btn-outline-primary"><i class="bi bi-person-plus"></i> Cadastrar cliente</a>
+        <a href="{{ url_for('listar_trials') }}" class="btn btn-outline-secondary">Voltar</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <section class="page-card p-3 mb-4">
+            <h2 class="h5 mb-3">Dados da loja</h2>
+            <div class="row g-3">
+                {% for label, value in [
+                    ('Nome loja', lead.nome_loja),
+                    ('Razao social', lead.razao_social),
+                    ('Documento', lead.documento),
+                    ('Responsavel', lead.responsavel),
+                    ('Telefone', lead.telefone),
+                    ('WhatsApp', lead.whatsapp),
+                    ('Email', lead.email),
+                    ('Endereco', lead.endereco),
+                    ('Cidade', lead.cidade),
+                    ('Estado', lead.estado),
+                    ('CEP', lead.cep)
+                ] %}
+                    <div class="col-md-6">
+                        <div class="text-muted small">{{ label }}</div>
+                        <div class="fw-semibold">{{ value or '-' }}</div>
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="page-card p-3">
+            <h2 class="h5 mb-3">Instalacao e contrato</h2>
+            <div class="row g-3">
+                {% for label, value in [
+                    ('App version', lead.app_version),
+                    ('Contract version', lead.contract_version),
+                    ('ID da loja no Fly', lead.fly_store_id),
+                    ('UUID da loja', lead.store_uuid),
+                    ('Aceite contrato', 'Sim' if lead.aceite_contrato else 'Nao'),
+                    ('Contrato hash', lead.contrato_hash),
+                    ('Hardware ID', lead.hardware_id),
+                    ('Chave licenca', lead.chave_licenca),
+                    ('Dispositivo', lead.dispositivo_nome),
+                    ('Usuario Windows', lead.usuario_windows),
+                    ('IP local', lead.ip_local),
+                    ('IP publico', lead.ip_publico),
+                    ('Origem', lead.origem)
+                ] %}
+                    <div class="col-md-6">
+                        <div class="text-muted small">{{ label }}</div>
+                        <div class="fw-semibold text-break">{{ value or '-' }}</div>
+                    </div>
+                {% endfor %}
+                <div class="col-md-6">
+                    <div class="text-muted small">Primeiro envio</div>
+                    <div class="fw-semibold">{{ lead.primeiro_envio_em.strftime('%d/%m/%Y %H:%M') if lead.primeiro_envio_em else '-' }}</div>
+                </div>
+                <div class="col-md-6">
+                    <div class="text-muted small">Ultimo envio</div>
+                    <div class="fw-semibold">{{ lead.ultimo_envio_em.strftime('%d/%m/%Y %H:%M') if lead.ultimo_envio_em else '-' }}</div>
+                </div>
+                <div class="col-12">
+                    <div class="text-muted small">Contrato vinculado</div>
+                    {% if contrato %}
+                        <a href="{{ url_for('admin_contract_detail', contract_id=contrato.id) }}" class="fw-semibold">Contrato #{{ contrato.id }}</a>
+                    {% elif lead.contrato_id %}
+                        <span class="fw-semibold">Contrato #{{ lead.contrato_id }}</span>
+                    {% else %}
+                        <span class="text-muted">Nenhum contrato vinculado.</span>
+                    {% endif %}
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-xl-4">
+        <section class="page-card p-3">
+            <h2 class="h5 mb-3">Status comercial</h2>
+            <form method="post" action="{{ url_for('trial_update_status', lead_id=lead.id) }}" class="vstack gap-3">
+                <div>
+                    <label class="form-label">Status</label>
+                    <select name="status" class="form-select">
+                        {% for status in statuses %}
+                            <option value="{{ status }}" {% if lead.status == status %}selected{% endif %}>{{ status|replace('_', ' ')|title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">Observacoes</label>
+                    <textarea name="observacoes" rows="7" class="form-control">{{ lead.observacoes or '' }}</textarea>
+                </div>
+                <button class="btn btn-primary" type="submit">Salvar status</button>
+            </form>
+        </section>
+    </div>
+</div>
+
+{% endblock %}

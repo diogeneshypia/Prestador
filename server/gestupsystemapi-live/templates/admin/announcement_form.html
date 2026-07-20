@@ -1,0 +1,182 @@
+{% extends "layout.html" %}
+{% block title %}{% if is_new %}Novo anuncio{% else %}Editar anuncio{% endif %}{% endblock %}
+{% block content %}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1">{% if is_new %}Novo anuncio{% else %}Editar anuncio{% endif %}</h1>
+        <p class="text-muted mb-0">HTML promocional com periodo, publico alvo e controle de fechamento.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('admin_announcements') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Voltar</a>
+        {% if not is_new %}
+            <a href="{{ url_for('admin_announcement_preview', id=anuncio.id) }}" class="btn btn-outline-primary"><i class="bi bi-eye"></i> Preview</a>
+        {% endif %}
+    </div>
+</div>
+
+<form method="post" enctype="multipart/form-data" action="{% if is_new %}{{ url_for('admin_announcement_new') }}{% else %}{{ url_for('admin_announcement_edit', id=anuncio.id) }}{% endif %}">
+    <div class="row g-4">
+        <div class="col-xl-8">
+            <section class="page-card p-3 mb-4">
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label class="form-label">Titulo</label>
+                        <input class="form-control" name="titulo" value="{{ anuncio.titulo or '' }}" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Status</label>
+                        <select class="form-select" name="status">
+                            {% for status in ['rascunho', 'ativo', 'pausado', 'encerrado'] %}
+                                <option value="{{ status }}" {% if anuncio.status == status %}selected{% endif %}>{{ status }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">HTML do anuncio</label>
+                        <textarea class="form-control font-monospace" name="html_content" rows="16" required>{{ anuncio.html_content or '' }}</textarea>
+                    </div>
+                </div>
+            </section>
+
+            {% if not is_new %}
+                <section class="page-card p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h2 class="h5 mb-0">Assets</h2>
+                        <span class="small text-muted">{{ assets|length }} arquivo(s)</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Arquivo</th>
+                                    <th>Tipo</th>
+                                    <th>Tamanho</th>
+                                    <th>URL</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for asset in assets %}
+                                    <tr>
+                                        <td>{{ asset.original_filename or asset.filename }}</td>
+                                        <td><span class="badge text-bg-light">{{ asset.mime_type or '-' }}</span></td>
+                                        <td>{{ ((asset.tamanho_bytes or 0) / 1024)|round(1) }} KB</td>
+                                        <td><code>/announcements/assets/{{ anuncio.id }}/{{ asset.filename }}</code></td>
+                                    </tr>
+                                {% else %}
+                                    <tr><td colspan="4" class="text-center text-muted py-3">Nenhum asset enviado.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            {% endif %}
+        </div>
+
+        <div class="col-xl-4">
+            <section class="page-card p-3 mb-4">
+                <h2 class="h5 mb-3">Exibicao</h2>
+                <div class="row g-3">
+                    <div class="col-6">
+                        <label class="form-label">Inicio</label>
+                        <input class="form-control" type="datetime-local" name="data_inicio" value="{{ anuncio.data_inicio|datetime_local }}">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">Fim</label>
+                        <input class="form-control" type="datetime-local" name="data_fim" value="{{ anuncio.data_fim|datetime_local }}">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">Fechar apos</label>
+                        <input class="form-control" type="number" min="0" name="fechar_apos_segundos" value="{{ anuncio.fechar_apos_segundos or 5 }}">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">Prioridade</label>
+                        <input class="form-control" type="number" min="0" name="prioridade" value="{{ anuncio.prioridade or 0 }}">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">Largura</label>
+                        <input class="form-control" type="number" min="320" name="largura" value="{{ anuncio.largura or 760 }}">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">Altura</label>
+                        <input class="form-control" type="number" min="240" name="altura" value="{{ anuncio.altura or 560 }}">
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" name="sempre_no_topo" id="sempreNoTopo" {% if anuncio.sempre_no_topo %}checked{% endif %}>
+                            <label class="form-check-label" for="sempreNoTopo">Sempre no topo</label>
+                        </div>
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" name="exibir_uma_vez_por_instalacao" id="umaInstalacao" {% if anuncio.exibir_uma_vez_por_instalacao %}checked{% endif %}>
+                            <label class="form-check-label" for="umaInstalacao">Exibir apenas uma vez por instalação</label>
+                            <div class="form-text">Se desmarcado, o anúncio aparecerá sempre que o sistema abrir enquanto estiver dentro do período ativo.</div>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="exibir_uma_vez_por_versao" id="umaVersao" {% if anuncio.exibir_uma_vez_por_versao %}checked{% endif %}>
+                            <label class="form-check-label" for="umaVersao">Uma vez por versao</label>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="page-card p-3 mb-4">
+                <h2 class="h5 mb-3">Publico</h2>
+                <div class="vstack gap-3">
+                    <div>
+                        <label class="form-label">Tipo</label>
+                        <select class="form-select" name="target_tipo">
+                            {% for tipo in ['todos', 'licenca', 'documento', 'plano', 'cidade', 'estado', 'app_version'] %}
+                                <option value="{{ tipo }}" {% if anuncio.target_tipo == tipo %}selected{% endif %}>{{ tipo }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label">Valor</label>
+                        <input class="form-control" name="target_valor" value="{{ anuncio.target_valor or '' }}">
+                    </div>
+                    <div>
+                        <label class="form-label">Observacoes</label>
+                        <textarea class="form-control" name="observacoes" rows="3">{{ anuncio.observacoes or '' }}</textarea>
+                    </div>
+                </div>
+            </section>
+
+            <section class="page-card p-3 mb-4">
+                <h2 class="h5 mb-3">Upload</h2>
+                <input class="form-control" type="file" name="asset" accept=".png,.jpg,.jpeg,.gif,.webp,.svg,.css,.js,.zip" {% if not is_new %}form="assetUploadForm"{% endif %}>
+                {% if not is_new %}
+                    <div class="d-grid mt-3">
+                        <button class="btn btn-outline-primary" type="submit" form="assetUploadForm"><i class="bi bi-upload"></i> Enviar asset</button>
+                    </div>
+                {% endif %}
+            </section>
+
+            {% if not is_new %}
+                <section class="page-card p-3 mb-4">
+                    <h2 class="h5 mb-3">Metricas</h2>
+                    <div class="row g-2 small">
+                        <div class="col-6"><strong>{{ metrics.visualizacoes or 0 }}</strong><span class="d-block text-muted">abriu</span></div>
+                        <div class="col-6"><strong>{{ metrics.vistos or 0 }}</strong><span class="d-block text-muted">visto</span></div>
+                        <div class="col-6"><strong>{{ metrics.fechamentos or 0 }}</strong><span class="d-block text-muted">fechamentos</span></div>
+                        <div class="col-6"><strong>{{ metrics.cliques or 0 }}</strong><span class="d-block text-muted">cliques</span></div>
+                        <div class="col-6"><strong>{{ metrics.erros or 0 }}</strong><span class="d-block text-muted">erros</span></div>
+                    </div>
+                </section>
+            {% endif %}
+
+            <div class="d-grid gap-2">
+                <button class="btn btn-primary" type="submit"><i class="bi bi-save"></i> Salvar anuncio</button>
+                {% if not is_new %}
+                    <button class="btn btn-outline-danger" type="submit" form="deleteAnnouncementForm" onclick="return confirm('Remover este anuncio?');"><i class="bi bi-trash"></i> Remover</button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</form>
+
+{% if not is_new %}
+    <form id="assetUploadForm" method="post" enctype="multipart/form-data" action="{{ url_for('admin_announcement_upload_asset', id=anuncio.id) }}" class="d-none"></form>
+    <form id="deleteAnnouncementForm" method="post" action="{{ url_for('admin_announcement_delete', id=anuncio.id) }}" class="d-none"></form>
+{% endif %}
+
+{% endblock %}

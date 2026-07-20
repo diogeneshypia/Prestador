@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../utils/app_constants.dart';
+import '../utils/app_responsive.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key, required this.onFinish});
@@ -133,24 +134,26 @@ class _SlideCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final res = AppResponsive(context);
+    final iconSize = res.scale(104);
     return Padding(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(res.scale(24)),
       child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.all(res.scale(28)),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                width: 104,
-                height: 104,
+                width: iconSize,
+                height: iconSize,
                 decoration: BoxDecoration(
                   color: scheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(res.scale(24)),
                 ),
-                child: Icon(slide.icon, size: 56, color: scheme.primary),
+                child: Icon(slide.icon, size: iconSize * 0.55, color: scheme.primary),
               ),
-              const SizedBox(height: 28),
+              SizedBox(height: res.scale(28)),
               Text(
                 slide.title,
                 textAlign: TextAlign.center,
@@ -158,7 +161,7 @@ class _SlideCard extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: res.spacingLg),
               Text(
                 slide.text,
                 textAlign: TextAlign.center,

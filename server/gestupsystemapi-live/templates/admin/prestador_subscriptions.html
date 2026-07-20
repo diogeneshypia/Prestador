@@ -1,0 +1,57 @@
+{% extends "layout.html" %}
+
+{% block title %}Assinaturas Prestador{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-4">Assinaturas Prestador</h1>
+<div class="alert alert-info">
+    Alteracoes manuais entram em vigor imediatamente. Se a assinatura continuar vinculada ao Mercado Pago,
+    uma notificacao futura de pagamento pode atualizar novamente o status.
+</div>
+<div class="page-card p-3">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>ID</th><th>Usuario</th><th>Plano e status</th><th>Vencimento</th><th>Origem</th><th class="text-end">Acoes</th></tr></thead>
+            <tbody>
+                {% for sub in subscriptions %}
+                <tr>
+                    <td>{{ sub.id }}</td>
+                    <td>{{ sub.name }}<br><small class="text-muted">{{ sub.email }}</small></td>
+                    <td>
+                        <form id="subscription-{{ sub.id }}" method="post" action="{{ url_for('admin_prestador_subscription_update', subscription_id=sub.id) }}" class="d-flex flex-column gap-2">
+                            <select name="plan" class="form-select form-select-sm" aria-label="Plano">
+                                {% for option in plan_options %}
+                                    <option value="{{ option }}" {% if sub.plano == option %}selected{% endif %}>{{ option|upper }}</option>
+                                {% endfor %}
+                            </select>
+                            <select name="status" class="form-select form-select-sm" aria-label="Status">
+                                {% for option in status_options %}
+                                    <option value="{{ option }}" {% if sub.status == option %}selected{% endif %}>{{ option }}</option>
+                                {% endfor %}
+                            </select>
+                        </form>
+                    </td>
+                    <td>
+                        <input form="subscription-{{ sub.id }}" type="date" name="expires_at" class="form-control form-control-sm" value="{{ sub.data_fim.strftime('%Y-%m-%d') if sub.data_fim else '' }}">
+                        <small class="text-muted d-block mt-1">Inicio: {{ sub.data_inicio.strftime('%d/%m/%Y') if sub.data_inicio else '-' }}</small>
+                    </td>
+                    <td>
+                        {{ sub.origem_pagamento or '-' }}
+                        {% if sub.mercado_pago_subscription_id %}
+                            <small class="text-muted d-block">Mercado Pago vinculado</small>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <button form="subscription-{{ sub.id }}" class="btn btn-sm btn-primary" type="submit" onclick="return confirm('Salvar alteracoes desta assinatura?');">
+                            <i class="bi bi-check-lg"></i> Salvar
+                        </button>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-muted">Nenhuma assinatura encontrada.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

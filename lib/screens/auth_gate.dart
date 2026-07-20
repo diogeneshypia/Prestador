@@ -9,6 +9,7 @@ import '../services/backup_service.dart';
 import '../services/cloud_backup_service.dart';
 import '../services/pdf_service.dart';
 import '../services/subscription_service.dart';
+import '../utils/app_constants.dart';
 import 'auth_screen.dart';
 import 'home_shell.dart';
 import 'onboarding_screen.dart';
@@ -42,12 +43,13 @@ class _AuthGateState extends State<AuthGate> {
   late final _subscriptionService = SubscriptionService(
     repository: widget.repository,
     preferences: widget.preferences,
+    authService: widget.authService,
   );
   late final _cloudBackupService = CloudBackupService(
     repository: widget.repository,
     authService: widget.authService,
   );
-  bool _showingPromo = false;
+  bool _demoMode = false;
 
   @override
   void dispose() {
@@ -58,7 +60,13 @@ class _AuthGateState extends State<AuthGate> {
   @override
   Widget build(BuildContext context) {
     if (!widget.authService.isConfigured) {
-      return AuthScreen(authService: widget.authService);
+      if (!_demoMode) {
+        return AuthScreen(
+          authService: widget.authService,
+          onDemoMode: () => setState(() => _demoMode = true),
+        );
+      }
+      return _buildAppFlow();
     }
     return StreamBuilder(
       stream: widget.authService.authStateChanges(),
@@ -69,29 +77,67 @@ class _AuthGateState extends State<AuthGate> {
         if (!snapshot.hasData) {
           return AuthScreen(authService: widget.authService);
         }
+        return _buildAppFlow();
+      },
+    );
+  }
+
+  Future<bool> _hasActivePaidPlan() async {
+    try {
+      await _subscriptionService.verifySubscription();
+      final plan = await _subscriptionService.currentPlan();
+      return plan != PlanTier.free;
+    } catch (_) {
+      try {
+        final plan = await _subscriptionService.currentPlan();
+        return plan != PlanTier.free;
+      } catch (_) {
+        return false;
+      }
+    }
+  }
+
+  Widget _buildAppFlow() {
+    return FutureBuilder<bool>(
+      future: Future.wait([
+        widget.preferences.hasSeenOnboarding(),
+        _hasActivePaidPlan(),
+      ])      .then((results) {
+        final hasSeen = results[0];
+        final hasPaidPlan = results[1];
+        if (hasPaidPlan) {
+          widget.preferences.setOnboardingSeen(true);
+          widget.preferences.markPromoShownToday();
+          return true;
+        }
+        return hasSeen;
+      }),
+      builder: (context, onboardingSnapshot) {
+        if (!onboardingSnapshot.hasData) return const _StartupLoading();
+        if (!onboardingSnapshot.data!) {
+          return OnboardingScreen(
+            onFinish: () async {
+              await widget.preferences.setOnboardingSeen(true);
+              if (mounted) setState(() {});
+            },
+          );
+        }
         return FutureBuilder<bool>(
-          future: widget.preferences.hasSeenOnboarding(),
-          builder: (context, onboardingSnapshot) {
-            if (!onboardingSnapshot.hasData) return const _StartupLoading();
-            if (!onboardingSnapshot.data!) {
-              return OnboardingScreen(
-                onFinish: () async {
-                  await widget.preferences.setOnboardingSeen(true);
-                  if (mounted) setState(() => _showingPromo = true);
-                },
-              );
-            }
-            return FutureBuilder<bool>(
-              future: _showingPromo
-                  ? Future.value(true)
-                  : widget.preferences.shouldShowPromoToday(),
-              builder: (context, promoSnapshot) {
-                if (!promoSnapshot.hasData) return const _StartupLoading();
-                if (promoSnapshot.data!) {
+          future: widget.preferences.shouldShowPromoToday(),
+          builder: (context, promoSnapshot) {
+            if (!promoSnapshot.hasData) return const _StartupLoading();
+            if (promoSnapshot.data!) {
+              return FutureBuilder<PlanTier>(
+                future: _subscriptionService.currentPlan(),
+                builder: (context, planSnapshot) {
+                  final isFree = planSnapshot.data == PlanTier.free;
+                  if (!isFree) {
+                    return _buildHome();
+                  }
                   return PremiumPromoScreen(
                     onContinueFree: () async {
                       await widget.preferences.markPromoShownToday();
-                      if (mounted) setState(() => _showingPromo = false);
+                      if (mounted) setState(() {});
                     },
                     openPlans: () async {
                       await widget.preferences.markPromoShownToday();
@@ -103,27 +149,49 @@ class _AuthGateState extends State<AuthGate> {
                           ),
                         ),
                       );
-                      if (mounted) setState(() => _showingPromo = false);
+                      if (mounted) setState(() {});
+                    },
+                    onSubscribeNow: () async {
+                      await widget.preferences.markPromoShownToday();
+                      final result = await _subscriptionService.openCheckout(
+                        MercadoPagoPlan.proMonthly,
+                      );
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text(result.message)));
+                    },
+                    onVerifyPaid: () async {
+                      final result = await _subscriptionService
+                          .verifySubscription();
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text(result.message)));
                     },
                   );
-                }
-                return HomeShell(
-                  repository: widget.repository,
-                  initialSettings: widget.initialSettings,
-                  authService: widget.authService,
-                  pdfService: _pdfService,
-                  attachmentService: _attachmentService,
-                  backupService: _backupService,
-                  cloudBackupService: _cloudBackupService,
-                  subscriptionService: _subscriptionService,
-                  preferences: widget.preferences,
-                  onThemeChanged: widget.onThemeChanged,
-                );
-              },
-            );
+                },
+              );
+            }
+            return _buildHome();
           },
         );
       },
+    );
+  }
+
+  Widget _buildHome() {
+    return HomeShell(
+      repository: widget.repository,
+      initialSettings: widget.initialSettings,
+      authService: widget.authService,
+      pdfService: _pdfService,
+      attachmentService: _attachmentService,
+      backupService: _backupService,
+      cloudBackupService: _cloudBackupService,
+      subscriptionService: _subscriptionService,
+      preferences: widget.preferences,
+      onThemeChanged: widget.onThemeChanged,
     );
   }
 }

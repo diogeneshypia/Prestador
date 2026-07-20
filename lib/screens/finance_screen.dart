@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/app_models.dart';
 import '../repositories/app_repository.dart';
 import '../utils/app_formatters.dart';
+import '../utils/app_responsive.dart';
 import '../widgets/common_widgets.dart';
 
 class FinanceScreen extends StatefulWidget {
@@ -25,6 +26,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final res = AppResponsive(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Financeiro')),
       floatingActionButton: FloatingActionButton.extended(
@@ -63,7 +65,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                         .length
                         .clamp(1, 9999);
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+            padding: res.screenPadding,
             children: [
               Row(
                 children: [
@@ -74,7 +76,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                       label: Text(AppFormatters.date(_start)),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: res.spacingMd),
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: _pickEnd,
@@ -84,9 +86,9 @@ class _FinanceScreenState extends State<FinanceScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: res.spacingMd),
               Wrap(
-                spacing: 8,
+                spacing: res.spacingMd,
                 children: [
                   ChoiceChip(
                     label: const Text('Tudo'),
@@ -105,7 +107,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: res.spacingLg),
               LayoutBuilder(
                 builder: (context, constraints) {
                   final columns = constraints.maxWidth > 700 ? 4 : 2;
@@ -161,7 +163,7 @@ class _FinanceScreenState extends State<FinanceScreen> {
               else
                 ...transactions.map(
                   (item) => Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
+                    padding: EdgeInsets.only(bottom: res.spacingSm),
                     child: _TransactionCard(
                       transaction: item,
                       onEdit: () => _openForm(item),
@@ -353,6 +355,7 @@ class _FinancialFormScreenState extends State<FinancialFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final res = AppResponsive(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -369,7 +372,7 @@ class _FinancialFormScreenState extends State<FinancialFormScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+          padding: res.screenPadding,
           children: [
             SegmentedButton<String>(
               segments: const [
@@ -388,7 +391,7 @@ class _FinancialFormScreenState extends State<FinancialFormScreen> {
               onSelectionChanged: (value) =>
                   setState(() => _type = value.first),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: res.spacingLg),
             TextFormField(
               controller: _description,
               decoration: const InputDecoration(
@@ -399,7 +402,7 @@ class _FinancialFormScreenState extends State<FinancialFormScreen> {
                   ? 'Informe a descrição.'
                   : null,
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: res.spacingLg),
             TextFormField(
               controller: _category,
               decoration: const InputDecoration(
@@ -407,7 +410,7 @@ class _FinancialFormScreenState extends State<FinancialFormScreen> {
                 prefixIcon: Icon(Icons.category_outlined),
               ),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: res.spacingLg),
             TextFormField(
               controller: _amount,
               decoration: const InputDecoration(
@@ -417,7 +420,7 @@ class _FinancialFormScreenState extends State<FinancialFormScreen> {
               keyboardType: TextInputType.number,
               inputFormatters: AppFormatters.currencyInput,
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: res.spacingLg),
             DropdownButtonFormField<String>(
               initialValue: _status,
               decoration: const InputDecoration(
@@ -433,7 +436,7 @@ class _FinancialFormScreenState extends State<FinancialFormScreen> {
               onChanged: (value) =>
                   setState(() => _status = value ?? 'pendente'),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: res.spacingLg),
             Row(
               children: [
                 Expanded(
@@ -488,7 +491,7 @@ class _FinancialFormScreenState extends State<FinancialFormScreen> {
                 onChanged: (value) =>
                     setState(() => _frequency = value ?? 'mensal'),
               ),
-            const SizedBox(height: 12),
+            SizedBox(height: res.spacingLg),
             TextFormField(
               controller: _notes,
               decoration: const InputDecoration(
@@ -503,7 +506,7 @@ class _FinancialFormScreenState extends State<FinancialFormScreen> {
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(res.spacingXl),
           child: FilledButton.icon(
             onPressed: _save,
             icon: const Icon(Icons.save),

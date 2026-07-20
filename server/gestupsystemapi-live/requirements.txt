@@ -1,0 +1,6 @@
+Flask
+gunicorn
+psycopg2-binary
+Pillow
+qrcode
+mercadopago==3.2.0

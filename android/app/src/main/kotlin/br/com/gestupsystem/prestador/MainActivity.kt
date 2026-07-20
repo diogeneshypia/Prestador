@@ -1,4 +1,4 @@
-package com.example.servicopro_os
+package br.com.gestupsystem.prestador
 
 import io.flutter.embedding.android.FlutterActivity
 

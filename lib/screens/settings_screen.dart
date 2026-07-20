@@ -15,9 +15,11 @@ import '../services/subscription_service.dart';
 import '../utils/app_constants.dart';
 import '../utils/app_formatters.dart';
 import '../utils/app_launchers.dart';
+import '../utils/app_responsive.dart';
 import 'backup_screen.dart';
 import 'onboarding_screen.dart';
 import 'plans_screen.dart';
+import '../widgets/update_dialog.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
@@ -78,18 +80,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void dispose() {
     for (final controller in [
-      _name,
-      _document,
-      _phone,
-      _whatsapp,
-      _email,
-      _address,
-      _zipCode,
-      _mapLink,
-      _legal,
-      _prefix,
-      _nextNumber,
-      _message,
+      _name, _document, _phone, _whatsapp, _email,
+      _address, _zipCode, _mapLink,
+      _legal, _prefix, _nextNumber, _message,
     ]) {
       controller.dispose();
     }
@@ -131,6 +124,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (_settings == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Configurações'),
@@ -147,7 +141,74 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
           children: [
-            _SectionTitle('Dados da empresa/prestador'),
+            _buildCompanyCard(scheme),
+            const SizedBox(height: 16),
+            _buildOsNumbering(),
+            const SizedBox(height: 16),
+            _buildMessagesAndSignature(),
+            const SizedBox(height: 16),
+            _buildPreferences(),
+            const SizedBox(height: 16),
+            _buildBackupAndAccount(),
+            const SizedBox(height: 16),
+            _buildAppInfo(),
+          ],
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: FilledButton.icon(
+            onPressed: _save,
+            icon: const Icon(Icons.save),
+            label: const Text('Salvar configurações'),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCompanyCard(ColorScheme scheme) {
+    return Card(
+      elevation: 2,
+      shadowColor: scheme.primary.withValues(alpha: 0.3),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: scheme.primary.withValues(alpha: 0.4), width: 1.5),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.business, color: scheme.primary, size: 28),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Dados da empresa',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const Icon(Icons.badge_outlined, color: Colors.grey),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Nome, documentos, contato e logo do prestador',
+              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
+            ),
+            const SizedBox(height: 16),
+            _LogoPicker(
+              path: _logoPath,
+              onPick: () => _pickStandalone('logo'),
+              onRemove: () => setState(() => _logoPath = null),
+            ),
+            const SizedBox(height: 12),
             TextFormField(
               controller: _name,
               decoration: const InputDecoration(
@@ -206,7 +267,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               controller: _email,
               decoration: const InputDecoration(
                 labelText: 'E-mail',
-                prefixIcon: Icon(Icons.mail_outline),
+                prefixIcon: Icon(Icons.mail_outlined),
               ),
               keyboardType: TextInputType.emailAddress,
             ),
@@ -261,201 +322,252 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            _LogoPicker(
-              path: _logoPath,
-              onPick: () => _pickStandalone('logo'),
-              onRemove: () => setState(() => _logoPath = null),
-            ),
-            const SizedBox(height: 16),
-            _SectionTitle('Numeração da OS'),
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: _prefix,
-                    decoration: const InputDecoration(labelText: 'Prefixo'),
-                  ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOsNumbering() {
+    return Card(
+      child: ExpansionTile(
+        leading: const Icon(Icons.tag),
+        title: const Text('Numeração da OS'),
+        subtitle: const Text('Prefixo e próximo número'),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: TextFormField(
+                  controller: _prefix,
+                  decoration: const InputDecoration(labelText: 'Prefixo'),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    controller: _nextNumber,
-                    decoration: const InputDecoration(
-                      labelText: 'Próximo número',
-                    ),
-                    keyboardType: TextInputType.number,
-                    inputFormatters: AppFormatters.integerInput,
-                  ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextFormField(
+                  controller: _nextNumber,
+                  decoration: const InputDecoration(labelText: 'Próximo número'),
+                  keyboardType: TextInputType.number,
+                  inputFormatters: AppFormatters.integerInput,
                 ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            _SectionTitle('Mensagens e aceite'),
-            TextFormField(
-              controller: _message,
-              decoration: const InputDecoration(
-                labelText: 'Modelo de mensagem para WhatsApp',
-                prefixIcon: Icon(Icons.message_outlined),
               ),
-              minLines: 2,
-              maxLines: 4,
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMessagesAndSignature() {
+    return Card(
+      child: ExpansionTile(
+        leading: const Icon(Icons.message_outlined),
+        title: const Text('Mensagens e documentos'),
+        subtitle: const Text('WhatsApp, termos legais e assinatura'),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        children: [
+          TextFormField(
+            controller: _message,
+            decoration: const InputDecoration(
+              labelText: 'Modelo de mensagem para WhatsApp',
+              prefixIcon: Icon(Icons.message_outlined),
             ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _legal,
-              decoration: const InputDecoration(
-                labelText: 'Observações legais para PDF',
-                prefixIcon: Icon(Icons.gavel_outlined),
+            minLines: 2,
+            maxLines: 4,
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _legal,
+            decoration: const InputDecoration(
+              labelText: 'Observações legais para PDF',
+              prefixIcon: Icon(Icons.gavel_outlined),
+            ),
+            minLines: 3,
+            maxLines: 5,
+          ),
+          const SizedBox(height: 8),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _useDefaultSignature,
+            onChanged: (value) => setState(() => _useDefaultSignature = value),
+            title: const Text('Usar assinatura padrão da empresa'),
+            secondary: const Icon(Icons.draw_outlined),
+          ),
+          if (_useDefaultSignature)
+            OutlinedButton.icon(
+              onPressed: () => _pickStandalone('signature'),
+              icon: const Icon(Icons.draw_outlined),
+              label: Text(
+                _signaturePath == null
+                    ? 'Selecionar assinatura padrão'
+                    : 'Alterar assinatura padrão',
               ),
-              minLines: 3,
-              maxLines: 5,
             ),
-            SwitchListTile(
-              value: _useDefaultSignature,
-              onChanged: (value) =>
-                  setState(() => _useDefaultSignature = value),
-              title: const Text('Usar assinatura padrão da empresa'),
-              secondary: const Icon(Icons.draw_outlined),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPreferences() {
+    return Card(
+      child: ExpansionTile(
+        leading: const Icon(Icons.tune),
+        title: const Text('Preferências e plano'),
+        subtitle: const Text('Moeda, tema e assinatura'),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        initiallyExpanded: true,
+        children: [
+          DropdownButtonFormField<String>(
+            initialValue: _currency,
+            decoration: const InputDecoration(
+              labelText: 'Moeda padrão',
+              prefixIcon: Icon(Icons.currency_exchange),
             ),
-            if (_useDefaultSignature)
+            items: const [
+              DropdownMenuItem(value: 'BRL', child: Text('Real')),
+              DropdownMenuItem(value: 'EUR', child: Text('Euro')),
+              DropdownMenuItem(value: 'USD', child: Text('Dólar')),
+            ],
+            onChanged: (value) => setState(() => _currency = value ?? 'BRL'),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _darkMode,
+            onChanged: (value) => setState(() => _darkMode = value),
+            title: const Text('Tema escuro'),
+            secondary: const Icon(Icons.dark_mode_outlined),
+          ),
+          _SubscriptionSettingsCard(
+            snapshotFuture: widget.subscriptionService.snapshot(),
+            accountEmail: widget.authService.currentUser?.email,
+            onOpenPlans: _openPlans,
+            onVerify: _verifySubscription,
+            onManage: _openManageSubscription,
+            onSupportEmail: _openSupportEmail,
+            onSupportWhatsapp: _openSupportWhatsapp,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBackupAndAccount() {
+    return Card(
+      child: ExpansionTile(
+        leading: const Icon(Icons.cloud_outlined),
+        title: const Text('Backup e conta'),
+        subtitle: Text(
+          widget.authService.currentUser?.email ?? 'Conta',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton.icon(
+                onPressed: _exportBackup,
+                icon: const Icon(Icons.backup_outlined),
+                label: const Text('Backup local JSON'),
+              ),
               OutlinedButton.icon(
-                onPressed: () => _pickStandalone('signature'),
-                icon: const Icon(Icons.draw_outlined),
-                label: Text(
-                  _signaturePath == null
-                      ? 'Selecionar assinatura padrão'
-                      : 'Alterar assinatura padrão',
-                ),
+                onPressed: _importBackup,
+                icon: const Icon(Icons.restore_outlined),
+                label: const Text('Restaurar local'),
               ),
-            const SizedBox(height: 16),
-            _SectionTitle('Preferências e plano'),
-            DropdownButtonFormField<String>(
-              initialValue: _currency,
-              decoration: const InputDecoration(
-                labelText: 'Moeda padrão',
-                prefixIcon: Icon(Icons.currency_exchange),
-              ),
-              items: const [
-                DropdownMenuItem(value: 'BRL', child: Text('Real')),
-                DropdownMenuItem(value: 'EUR', child: Text('Euro')),
-                DropdownMenuItem(value: 'USD', child: Text('Dólar')),
-              ],
-              onChanged: (value) => setState(() => _currency = value ?? 'BRL'),
-            ),
-            SwitchListTile(
-              value: _darkMode,
-              onChanged: (value) => setState(() => _darkMode = value),
-              title: const Text('Tema escuro'),
-              secondary: const Icon(Icons.dark_mode_outlined),
-            ),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.workspace_premium_outlined),
-                title: Text('Plano atual: ${_plan.toUpperCase()}'),
-                subtitle: const Text(
-                  'Gerenciar assinatura e restaurar compras',
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (_) => PlansScreen(
+                    builder: (_) => BackupScreen(
+                      cloudBackupService: widget.cloudBackupService,
                       subscriptionService: widget.subscriptionService,
                     ),
                   ),
                 ),
+                icon: const Icon(Icons.cloud_upload_outlined),
+                label: const Text('Backup na nuvem'),
               ),
-            ),
-            const SizedBox(height: 16),
-            _SectionTitle('Backup e conta'),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                FilledButton.icon(
-                  onPressed: _exportBackup,
-                  icon: const Icon(Icons.backup_outlined),
-                  label: const Text('Backup local JSON'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _importBackup,
-                  icon: const Icon(Icons.restore_outlined),
-                  label: const Text('Restaurar local'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => BackupScreen(
-                        cloudBackupService: widget.cloudBackupService,
-                        subscriptionService: widget.subscriptionService,
-                      ),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => OnboardingScreen(
+                      onFinish: () async => Navigator.pop(context),
                     ),
                   ),
-                  icon: const Icon(Icons.cloud_upload_outlined),
-                  label: const Text('Backup na nuvem'),
                 ),
-                OutlinedButton.icon(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => OnboardingScreen(
-                        onFinish: () async => Navigator.pop(context),
+                icon: const Icon(Icons.school_outlined),
+                label: const Text('Rever tutorial'),
+              ),
+              OutlinedButton.icon(
+                onPressed: _signOut,
+                icon: const Icon(Icons.logout),
+                label: const Text('Sair da conta'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.person_outline),
+              title: Text(widget.authService.currentUser?.email ?? 'Conta'),
+              subtitle: FutureBuilder<DateTime?>(
+                future: widget.authService.backendConnectedAt(),
+                builder: (context, snapshot) {
+                  final warning = widget.authService.backendConnectionWarning;
+                  if (warning != null) {
+                    return Text(
+                      warning,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
                       ),
-                    ),
-                  ),
-                  icon: const Icon(Icons.school_outlined),
-                  label: const Text('Rever tutorial'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.person_outline),
-                title: Text(widget.authService.currentUser?.email ?? 'Conta'),
-                subtitle: const Text(
-                  'Login obrigatório por Firebase Authentication',
-                ),
-                trailing: TextButton.icon(
-                  onPressed: _signOut,
-                  icon: const Icon(Icons.logout),
-                  label: const Text('Sair'),
-                ),
+                    );
+                  }
+                  if (snapshot.data != null) {
+                    return const Text('Servidor GestUpSystem conectado');
+                  }
+                  return const Text('Sessão do servidor não encontrada.');
+                },
               ),
             ),
-            const SizedBox(height: 16),
-            _SectionTitle('Publicação futura'),
-            const Card(
-              child: ListTile(
-                leading: Icon(Icons.policy_outlined),
-                title: Text('Política de privacidade'),
-                subtitle: Text(AppConstants.privacyPolicyTodo),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.info_outline),
-                title: const Text('Versão do app'),
-                subtitle: Text(
-                  _packageInfo == null
-                      ? '1.0.0'
-                      : '${_packageInfo!.version}+${_packageInfo!.buildNumber}',
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: FilledButton.icon(
-            onPressed: _save,
-            icon: const Icon(Icons.save),
-            label: const Text('Salvar configurações'),
+    );
+  }
+
+  Widget _buildAppInfo() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Sobre o app',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.system_update),
+            title: const Text('Verificar atualização'),
+            subtitle: Text(
+              'Versão ${_packageInfo?.version ?? '1.0.0'}',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => showUpdateDialog(context),
           ),
         ),
-      ),
+        const SizedBox(height: 8),
+        const Card(
+          child: ListTile(
+            leading: Icon(Icons.policy_outlined),
+            title: Text('Política de privacidade'),
+            subtitle: Text(AppConstants.privacyPolicyTodo),
+          ),
+        ),
+      ],
     );
   }
 
@@ -528,6 +640,57 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _showMessage('Backup restaurado.');
   }
 
+  Future<void> _openPlans() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            PlansScreen(subscriptionService: widget.subscriptionService),
+      ),
+    );
+    await _load();
+  }
+
+  Future<void> _verifySubscription() async {
+    final result = await widget.subscriptionService.verifySubscription();
+    await _load();
+    _showMessage(result.message);
+  }
+
+  Future<void> _openManageSubscription() async {
+    final snapshot = await widget.subscriptionService.snapshot();
+    final manageUrl = snapshot.manageUrl;
+    if (manageUrl == null || manageUrl.trim().isEmpty) {
+      _showMessage('Link de gerenciamento ainda não disponível.');
+      return;
+    }
+    await AppLaunchers.web(manageUrl);
+  }
+
+  Future<void> _openSupportWhatsapp() async {
+    if (AppConstants.subscriptionSupportWhatsapp.isEmpty) {
+      _showMessage('WhatsApp de suporte ainda não configurado.');
+      return;
+    }
+    await AppLaunchers.whatsapp(
+      AppConstants.subscriptionSupportWhatsapp,
+      message:
+          'Olá, já paguei a assinatura do GestUpSystem Prestador e preciso ativar minha conta.',
+    );
+  }
+
+  Future<void> _openSupportEmail() async {
+    if (AppConstants.subscriptionSupportEmail.isEmpty) {
+      _showMessage('E-mail de suporte ainda não configurado.');
+      return;
+    }
+    await AppLaunchers.email(
+      AppConstants.subscriptionSupportEmail,
+      subject: 'Ativação de assinatura GestUpSystem',
+      body:
+          'Olá, já paguei a assinatura do GestUpSystem Prestador e preciso ativar minha conta.',
+    );
+  }
+
   Future<void> _signOut() async {
     await widget.authService.signOut();
   }
@@ -577,16 +740,139 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 }
 
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
+class _SubscriptionSettingsCard extends StatelessWidget {
+  const _SubscriptionSettingsCard({
+    required this.snapshotFuture,
+    required this.accountEmail,
+    required this.onOpenPlans,
+    required this.onVerify,
+    required this.onManage,
+    required this.onSupportWhatsapp,
+    required this.onSupportEmail,
+  });
 
-  final String text;
+  final Future<SubscriptionSnapshot> snapshotFuture;
+  final String? accountEmail;
+  final Future<void> Function() onOpenPlans;
+  final Future<void> Function() onVerify;
+  final Future<void> Function() onManage;
+  final Future<void> Function() onSupportWhatsapp;
+  final Future<void> Function() onSupportEmail;
 
   @override
   Widget build(BuildContext context) {
+    return FutureBuilder<SubscriptionSnapshot>(
+      future: snapshotFuture,
+      builder: (context, snapshot) {
+        final data = snapshot.data;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                const Icon(Icons.workspace_premium_outlined),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Minha assinatura',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            _InfoLine(
+              label: 'Plano atual',
+              value: data == null ? 'Carregando...' : data.plan.label,
+            ),
+            _InfoLine(
+              label: 'Status',
+              value: data?.statusLabel ?? 'Carregando...',
+            ),
+            _InfoLine(
+              label: 'Vencimento',
+              value: data?.expiresAt == null
+                  ? 'Não informado'
+                  : AppFormatters.date(data!.expiresAt!.toLocal()),
+            ),
+            _InfoLine(
+              label: 'E-mail da conta',
+              value: accountEmail ?? 'Conta não conectada',
+            ),
+            if (data != null && !data.backendConfigured) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Ativação automática ainda não configurada. Após pagar, toque em "Já paguei" e aguarde a confirmação pelo suporte.',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: onOpenPlans,
+                  icon: const Icon(Icons.workspace_premium_outlined),
+                  label: const Text('Ver planos'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: onVerify,
+                  icon: const Icon(Icons.verified_outlined),
+                  label: const Text('Já paguei'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: onManage,
+                  icon: const Icon(Icons.open_in_new),
+                  label: const Text('Gerenciar assinatura'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: onSupportWhatsapp,
+                  icon: const Icon(Icons.chat_outlined),
+                  label: const Text('WhatsApp suporte'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: onSupportEmail,
+                  icon: const Icon(Icons.mail_outline),
+                  label: const Text('E-mail suporte'),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _InfoLine extends StatelessWidget {
+  const _InfoLine({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final res = AppResponsive(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Text(text, style: Theme.of(context).textTheme.titleLarge),
+      padding: EdgeInsets.only(bottom: res.spacingSm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Flexible(
+            flex: 2,
+            child: Text(
+              label,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+          SizedBox(width: res.spacingMd),
+          Flexible(flex: 3, child: Text(value)),
+        ],
+      ),
     );
   }
 }
@@ -604,11 +890,12 @@ class _LogoPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final res = AppResponsive(context);
     final hasLogo =
         path != null && path!.isNotEmpty && File(path!).existsSync();
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: res.cardPadding,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -616,14 +903,13 @@ class _LogoPicker extends StatelessWidget {
               'Logo da empresa',
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: res.spacingLg),
             if (hasLogo)
               ClipRRect(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(res.scale(8)),
                 child: Image.file(
                   File(path!),
-                  height: 92,
-                  width: 160,
+                  height: res.scale(92),
                   fit: BoxFit.contain,
                   errorBuilder: (_, _, _) => const Text('Imagem inválida.'),
                 ),
@@ -634,9 +920,9 @@ class _LogoPicker extends StatelessWidget {
                 leading: Icon(Icons.image_outlined),
                 title: Text('Nenhuma logo cadastrada'),
               ),
-            const SizedBox(height: 12),
+            SizedBox(height: res.spacingLg),
             Wrap(
-              spacing: 8,
+              spacing: res.spacingMd,
               children: [
                 FilledButton.icon(
                   onPressed: onPick,

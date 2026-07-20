@@ -1,0 +1,102 @@
+{% extends "layout.html" %}
+{% block title %}Trials / Leads{% endblock %}
+{% block content %}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Trials / Leads</h1>
+        <p class="text-muted mb-0">Lojas que instalaram ou testaram o GestUpSystem Veiculos.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        {% for status in statuses %}
+            <span class="badge text-bg-light">{{ status|replace('_', ' ')|title }}: {{ status_counts.get(status, 0) }}</span>
+        {% endfor %}
+    </div>
+</div>
+
+<section class="page-card p-3 mb-4">
+    <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-2">
+            <label class="form-label">Status</label>
+            <select name="status" class="form-select">
+                <option value="">Todos</option>
+                {% for status in statuses %}
+                    <option value="{{ status }}" {% if filters.status == status %}selected{% endif %}>{{ status|replace('_', ' ')|title }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Cidade</label>
+            <input type="text" name="cidade" class="form-control" value="{{ filters.cidade }}">
+        </div>
+        <div class="col-md-1">
+            <label class="form-label">UF</label>
+            <input type="text" name="estado" class="form-control" maxlength="2" value="{{ filters.estado }}">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Busca</label>
+            <input type="text" name="busca" class="form-control" value="{{ filters.busca }}" placeholder="Loja, documento, telefone, HWID">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">De</label>
+            <input type="date" name="data_inicio" class="form-control" value="{{ filters.data_inicio }}">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Ate</label>
+            <input type="date" name="data_fim" class="form-control" value="{{ filters.data_fim }}">
+        </div>
+        <div class="col-12 d-flex justify-content-end gap-2">
+            <a href="{{ url_for('listar_trials') }}" class="btn btn-outline-secondary">Limpar</a>
+            <button class="btn btn-primary" type="submit"><i class="bi bi-funnel"></i> Filtrar</button>
+        </div>
+    </form>
+</section>
+
+<section class="page-card p-3">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Loja</th>
+                    <th>Responsavel</th>
+                    <th>WhatsApp</th>
+                    <th>Cidade/UF</th>
+                    <th>Status</th>
+                    <th>Versao</th>
+                    <th>Primeiro envio</th>
+                    <th>Ultimo envio</th>
+                    <th>Hardware ID</th>
+                    <th class="text-end">Acoes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for lead in leads %}
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">{{ lead.nome_loja or lead.razao_social or 'Loja sem nome' }}</div>
+                            <div class="small text-muted">{{ lead.documento or '-' }}</div>
+                        </td>
+                        <td>{{ lead.responsavel or '-' }}</td>
+                        <td>{{ lead.whatsapp or lead.telefone or '-' }}</td>
+                        <td>{{ lead.cidade or '-' }}{% if lead.estado %}/{{ lead.estado }}{% endif %}</td>
+                        <td><span class="badge text-bg-secondary">{{ (lead.status or 'novo')|replace('_', ' ')|title }}</span></td>
+                        <td>{{ lead.app_version or '-' }}</td>
+                        <td>{{ lead.primeiro_envio_em.strftime('%d/%m/%Y %H:%M') if lead.primeiro_envio_em else '-' }}</td>
+                        <td>{{ lead.ultimo_envio_em.strftime('%d/%m/%Y %H:%M') if lead.ultimo_envio_em else '-' }}</td>
+                        <td><code class="small">{{ lead.hardware_id or '-' }}</code></td>
+                        <td class="text-end">
+                            {% if lead.whatsapp_url %}
+                                <a href="{{ lead.whatsapp_url }}" target="_blank" class="btn btn-sm btn-success" title="WhatsApp"><i class="bi bi-whatsapp"></i></a>
+                            {% endif %}
+                            <a href="{{ url_for('trial_detail', lead_id=lead.id) }}" class="btn btn-sm btn-outline-primary">Ver</a>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="10" class="text-center text-muted py-4">Nenhum trial/lead encontrado.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% endblock %}

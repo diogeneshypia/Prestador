@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Painel Admin{% endblock %} - GESTUPSYSTEM</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --panel-bg: #f4f7fb;
+            --sidebar-bg: #172033;
+            --sidebar-link: #c9d4e5;
+            --sidebar-active: #ffffff;
+            --brand: #2563eb;
+        }
+        body { background: var(--panel-bg); color: #1f2937; }
+        .app-shell { min-height: 100vh; }
+        .sidebar {
+            background: var(--sidebar-bg);
+            color: #fff;
+            width: 280px;
+            min-height: 100vh;
+            position: sticky;
+            top: 0;
+        }
+        .brand-mark {
+            width: 38px;
+            height: 38px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--brand);
+        }
+        .sidebar .nav-link {
+            color: var(--sidebar-link);
+            border-radius: 8px;
+            padding: .7rem .85rem;
+            display: flex;
+            align-items: center;
+            gap: .65rem;
+            font-weight: 500;
+        }
+        .sidebar .nav-link:hover,
+        .sidebar .nav-link.active {
+            color: var(--sidebar-active);
+            background: rgba(255,255,255,.11);
+        }
+        .content-wrap { width: 100%; }
+        .topbar {
+            background: rgba(255,255,255,.92);
+            border-bottom: 1px solid rgba(15,23,42,.08);
+            backdrop-filter: blur(10px);
+        }
+        .page-card {
+            border: 1px solid rgba(15,23,42,.08);
+            border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(15,23,42,.06);
+            background: #fff;
+        }
+        .metric-card {
+            border: 1px solid rgba(15,23,42,.08);
+            border-radius: 8px;
+            background: #fff;
+            box-shadow: 0 8px 24px rgba(15,23,42,.05);
+        }
+        .metric-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #e8f0ff;
+            color: #1d4ed8;
+        }
+        .table thead th { color: #64748b; font-size: .82rem; text-transform: uppercase; letter-spacing: 0; }
+        .btn { border-radius: 8px; }
+        @media (max-width: 991.98px) {
+            .sidebar { width: 100%; min-height: auto; position: static; }
+        }
+    </style>
+</head>
+<body>
+    {% set active = request.endpoint %}
+    <div class="app-shell d-lg-flex">
+        <aside class="sidebar p-3 d-none d-lg-block">
+            <a class="d-flex align-items-center gap-2 text-white text-decoration-none mb-4" href="{{ url_for('admin_products') }}">
+                <span class="brand-mark"><i class="bi bi-shield-check"></i></span>
+                <span>
+                    <span class="d-block fw-bold">GESTUPSYSTEM</span>
+                    <small class="text-white-50">{{ admin_product_names.get(current_admin_product, 'Painel Admin') }}</small>
+                </span>
+            </a>
+            <nav class="nav flex-column gap-1">
+                <a class="nav-link {% if active in ['admin_products', 'admin_select_product'] %}active{% endif %}" href="{{ url_for('admin_products') }}"><i class="bi bi-grid"></i>Produtos</a>
+                {% if current_admin_product == 'prestador' %}
+                <a class="nav-link {% if active == 'admin_prestador' %}active{% endif %}" href="{{ url_for('admin_prestador') }}"><i class="bi bi-speedometer2"></i>Dashboard</a>
+                <a class="nav-link {% if active and active.startswith('admin_prestador_user') %}active{% endif %}" href="{{ url_for('admin_prestador_users') }}"><i class="bi bi-people"></i>Usuarios</a>
+                <a class="nav-link {% if active and active.startswith('admin_prestador_subscription') %}active{% endif %}" href="{{ url_for('admin_prestador_subscriptions') }}"><i class="bi bi-credit-card"></i>Assinaturas</a>
+                <a class="nav-link {% if active == 'admin_prestador_plans' %}active{% endif %}" href="{{ url_for('admin_prestador_plans') }}"><i class="bi bi-tags"></i>Planos</a>
+                <a class="nav-link {% if active == 'admin_prestador_backups' %}active{% endif %}" href="{{ url_for('admin_prestador_backups') }}"><i class="bi bi-cloud-arrow-down"></i>Backups</a>
+                <a class="nav-link {% if active == 'admin_prestador_sync' %}active{% endif %}" href="{{ url_for('admin_prestador_sync') }}"><i class="bi bi-arrow-repeat"></i>Sync</a>
+                {% else %}
+                <a class="nav-link {% if active == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}"><i class="bi bi-speedometer2"></i>Dashboard</a>
+                <a class="nav-link {% if active in ['gerenciar_clientes','detalhe_cliente'] %}active{% endif %}" href="{{ url_for('gerenciar_clientes') }}"><i class="bi bi-people"></i>Clientes</a>
+                <a class="nav-link {% if active == 'cadastrar_cliente' %}active{% endif %}" href="{{ url_for('cadastrar_cliente') }}"><i class="bi bi-person-plus"></i>Cadastrar Cliente</a>
+                <a class="nav-link {% if active in ['listar_trials','trial_detail','trial_update_status'] %}active{% endif %}" href="{{ url_for('listar_trials') }}"><i class="bi bi-hourglass-split"></i>Trials / Leads</a>
+                <a class="nav-link {% if active == 'admin_finance' %}active{% endif %}" href="{{ url_for('admin_finance') }}"><i class="bi bi-graph-up-arrow"></i>Financeiro</a>
+                <a class="nav-link {% if active and active.startswith('admin_payment') %}active{% endif %}" href="{{ url_for('admin_payments') }}"><i class="bi bi-cash-coin"></i>Receitas</a>
+                <a class="nav-link {% if active and active.startswith('admin_expense') %}active{% endif %}" href="{{ url_for('admin_expenses') }}"><i class="bi bi-receipt"></i>Gastos</a>
+                <a class="nav-link {% if active and active.startswith('admin_contract') %}active{% endif %}" href="{{ url_for('admin_contracts') }}"><i class="bi bi-file-earmark-text"></i>Contratos</a>
+                <a class="nav-link {% if active and active.startswith('admin_announcement') %}active{% endif %}" href="{{ url_for('admin_announcements') }}"><i class="bi bi-megaphone"></i>Anuncios</a>
+                <a class="nav-link {% if active and active.startswith('admin_backup') %}active{% endif %}" href="{{ url_for('admin_backups') }}"><i class="bi bi-cloud-arrow-down"></i>Backups</a>
+                {% endif %}
+            </nav>
+        </aside>
+
+        <div class="content-wrap">
+            <nav class="navbar navbar-expand-lg topbar sticky-top">
+                <div class="container-fluid px-3 px-lg-4">
+                    <a class="navbar-brand d-lg-none fw-bold" href="{{ url_for('admin_products') }}">GESTUPSYSTEM</a>
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mobileNav">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+                    <div class="collapse navbar-collapse" id="mobileNav">
+                        <ul class="navbar-nav d-lg-none me-auto mb-2 mb-lg-0">
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_products') }}">Produtos</a></li>
+                            {% if current_admin_product == 'prestador' %}
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_prestador') }}">Dashboard</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_prestador_users') }}">Usuarios</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_prestador_subscriptions') }}">Assinaturas</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_prestador_plans') }}">Planos</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_prestador_backups') }}">Backups</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_prestador_sync') }}">Sync</a></li>
+                            {% else %}
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('gerenciar_clientes') }}">Clientes</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('cadastrar_cliente') }}">Cadastrar Cliente</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('listar_trials') }}">Trials / Leads</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_finance') }}">Financeiro</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_payments') }}">Receitas</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_expenses') }}">Gastos</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_contracts') }}">Contratos</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_announcements') }}">Anuncios</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_backups') }}">Backups</a></li>
+                            {% endif %}
+                        </ul>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 ms-auto">
+                        <a href="{{ url_for('admin_products') }}" class="btn btn-outline-primary">
+                            <i class="bi bi-grid"></i><span class="d-none d-md-inline ms-1">{{ admin_product_names.get(current_admin_product, 'Produtos') }}</span>
+                        </a>
+                        <div class="dropdown">
+                            <button class="btn btn-outline-secondary position-relative" type="button" data-bs-toggle="dropdown" title="Notificacoes">
+                                <i class="bi bi-bell"></i>
+                                {% if global_notificacoes|length > 0 %}
+                                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ global_notificacoes|length }}</span>
+                                {% endif %}
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow" style="min-width: 320px;">
+                                {% if global_notificacoes %}
+                                    {% for notif in global_notificacoes %}
+                                        <li><a class="dropdown-item text-wrap" href="{{ url_for('marcar_lida_e_redirecionar', notificacao_id=notif.id, cliente_id=notif.cliente_id) }}">{{ notif.mensagem }}</a></li>
+                                    {% endfor %}
+                                {% else %}
+                                    <li><span class="dropdown-item text-muted">Nenhuma notificacao nova.</span></li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                        <a href="{{ url_for('logout') }}" class="btn btn-outline-danger"><i class="bi bi-box-arrow-right"></i><span class="d-none d-sm-inline ms-1">Sair</span></a>
+                    </div>
+                </div>
+            </nav>
+
+            <main class="container-fluid px-3 px-lg-4 py-4">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                {% block content %}{% endblock %}
+
+                <footer class="text-center text-muted mt-5 mb-2">
+                    <small>GESTUPSYSTEM &copy; {{ modules.datetime.date.today().year }}</small>
+                </footer>
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

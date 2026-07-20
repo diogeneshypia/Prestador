@@ -5,6 +5,8 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:signature/signature.dart';
 
+import '../utils/app_responsive.dart';
+
 class SignatureScreen extends StatefulWidget {
   const SignatureScreen({super.key, required this.filePrefix});
 
@@ -29,10 +31,11 @@ class _SignatureScreenState extends State<SignatureScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final res = AppResponsive(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Assinatura presencial')),
       body: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(res.spacingXl),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -40,7 +43,7 @@ class _SignatureScreenState extends State<SignatureScreen> {
               'Assine no quadro abaixo',
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: res.spacingLg),
             Expanded(
               child: Card(
                 clipBehavior: Clip.antiAlias,
@@ -50,7 +53,7 @@ class _SignatureScreenState extends State<SignatureScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: res.spacingLg),
             Row(
               children: [
                 Expanded(
@@ -60,7 +63,7 @@ class _SignatureScreenState extends State<SignatureScreen> {
                     label: const Text('Limpar'),
                   ),
                 ),
-                const SizedBox(width: 12),
+                SizedBox(width: res.spacingLg),
                 Expanded(
                   child: FilledButton.icon(
                     onPressed: _save,

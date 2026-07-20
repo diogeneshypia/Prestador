@@ -1,23 +1,28 @@
 import 'package:flutter/material.dart';
 
-import '../utils/app_constants.dart';
+import '../utils/app_responsive.dart';
 
 class PremiumPromoScreen extends StatelessWidget {
   const PremiumPromoScreen({
     super.key,
     required this.onContinueFree,
     required this.openPlans,
+    required this.onSubscribeNow,
+    required this.onVerifyPaid,
   });
 
-  final VoidCallback onContinueFree;
-  final VoidCallback openPlans;
+  final Future<void> Function() onContinueFree;
+  final Future<void> Function() openPlans;
+  final Future<void> Function() onSubscribeNow;
+  final Future<void> Function() onVerifyPaid;
 
   @override
   Widget build(BuildContext context) {
+    final res = AppResponsive(context);
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Upgrade'),
+        title: const Text('Assinatura GestUpSystem'),
         actions: [
           IconButton(
             tooltip: 'Fechar',
@@ -27,23 +32,23 @@ class PremiumPromoScreen extends StatelessWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: EdgeInsets.fromLTRB(res.scale(16), res.spacingMd, res.scale(16), res.spacingXxl),
         children: [
           Text(
-            'Trabalhe sem limites com o ${AppConstants.appName}',
+            'Assinatura GestUpSystem',
             style: Theme.of(
               context,
             ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: res.spacingMd),
           Text(
-            'Desbloqueie recursos comerciais para vender, executar e receber com mais controle.',
+            'Pague com segurança pelo Mercado Pago e desbloqueie recursos comerciais para vender, executar e receber com mais controle.',
             style: TextStyle(color: scheme.onSurfaceVariant),
           ),
-          const SizedBox(height: 18),
+          SizedBox(height: res.spacingXxl),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: res.spacingMd,
+            runSpacing: res.spacingMd,
             children: const [
               _BenefitCard(icon: Icons.all_inclusive, text: 'OS ilimitadas'),
               _BenefitCard(
@@ -56,23 +61,33 @@ class PremiumPromoScreen extends StatelessWidget {
                 text: 'Relatórios avançados',
               ),
               _BenefitCard(icon: Icons.draw, text: 'Assinatura digital'),
+              _BenefitCard(
+                icon: Icons.calculate_outlined,
+                text: 'Calculadora de orçamento',
+              ),
               _BenefitCard(icon: Icons.payments, text: 'Financeiro completo'),
               _BenefitCard(icon: Icons.image, text: 'Logo nas OS'),
             ],
           ),
-          const SizedBox(height: 18),
+          SizedBox(height: res.spacingXxl),
           const _PlanComparison(),
-          const SizedBox(height: 18),
+          SizedBox(height: res.spacingXxl),
           FilledButton.icon(
-            onPressed: openPlans,
+            onPressed: onSubscribeNow,
             icon: const Icon(Icons.rocket_launch),
-            label: const Text('Experimentar Pro'),
+            label: const Text('Assinar agora'),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: res.spacingMd),
           OutlinedButton.icon(
             onPressed: openPlans,
             icon: const Icon(Icons.workspace_premium_outlined),
             label: const Text('Ver planos'),
+          ),
+          SizedBox(height: res.spacingMd),
+          OutlinedButton.icon(
+            onPressed: onVerifyPaid,
+            icon: const Icon(Icons.verified_outlined),
+            label: const Text('Já paguei, verificar assinatura'),
           ),
           TextButton(
             onPressed: onContinueFree,
@@ -92,18 +107,19 @@ class _BenefitCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final res = AppResponsive(context);
     final scheme = Theme.of(context).colorScheme;
     return SizedBox(
       width: 156,
       child: Card(
         color: scheme.primaryContainer.withValues(alpha: 0.55),
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: res.cardPadding,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(icon, color: scheme.primary),
-              const SizedBox(height: 8),
+              SizedBox(height: res.spacingMd),
               Text(text, style: const TextStyle(fontWeight: FontWeight.w700)),
             ],
           ),
@@ -143,6 +159,13 @@ class _PlanComparison extends StatelessWidget {
           ),
           Divider(height: 1),
           _CompareRow(
+            feature: 'Calculadora',
+            free: 'Não',
+            pro: 'Sim',
+            premium: 'Sim',
+          ),
+          Divider(height: 1),
+          _CompareRow(
             feature: 'Relatórios avançados',
             free: 'Não',
             pro: 'Básico',
@@ -169,8 +192,9 @@ class _CompareRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final res = AppResponsive(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: EdgeInsets.symmetric(horizontal: res.scale(12), vertical: res.scale(10)),
       child: Row(
         children: [
           Expanded(flex: 2, child: Text(feature)),

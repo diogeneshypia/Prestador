@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:in_app_purchase/in_app_purchase.dart';
 
 import '../services/subscription_service.dart';
+import '../utils/app_constants.dart';
+import '../utils/app_responsive.dart';
 
 class PlansScreen extends StatefulWidget {
   const PlansScreen({super.key, required this.subscriptionService});
@@ -14,34 +17,34 @@ class PlansScreen extends StatefulWidget {
 
 class _PlansScreenState extends State<PlansScreen> {
   late Future<_PlansData> _future = _load();
+  StreamSubscription<String>? _messages;
+  bool _checking = false;
+  bool _cancelling = false;
+  MercadoPagoPlan? _openingPlan;
 
   @override
   void initState() {
     super.initState();
-    widget.subscriptionService.purchaseMessages.listen(_showMessage);
-  }
-
-  Future<_PlansData> _load() async {
-    await widget.subscriptionService.initializePurchases();
-    return _PlansData(
-      currentPlan: await widget.subscriptionService.currentPlan(),
-      products: await widget.subscriptionService.loadProducts(),
+    _messages = widget.subscriptionService.purchaseMessages.listen(
+      _showMessage,
     );
   }
 
   @override
+  void dispose() {
+    _messages?.cancel();
+    super.dispose();
+  }
+
+  Future<_PlansData> _load() async {
+    return _PlansData(snapshot: await widget.subscriptionService.snapshot());
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final res = AppResponsive(context);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Planos'),
-        actions: [
-          TextButton.icon(
-            onPressed: _restore,
-            icon: const Icon(Icons.restore),
-            label: const Text('Restaurar compras'),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Assinatura GestUpSystem')),
       body: FutureBuilder<_PlansData>(
         future: _future,
         builder: (context, snapshot) {
@@ -50,8 +53,10 @@ class _PlansScreenState extends State<PlansScreen> {
           }
           final data = snapshot.data!;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            padding: EdgeInsets.fromLTRB(res.scale(16), res.spacingMd, res.scale(16), res.spacingXxl),
             children: [
+              _HeaderCard(onVerify: _checking ? null : _verifySubscription),
+              SizedBox(height: res.spacingLg),
               _PlanCard(
                 title: 'Free',
                 subtitle: 'Para testar e começar organizado',
@@ -60,59 +65,197 @@ class _PlansScreenState extends State<PlansScreen> {
                 features: const [
                   'Até 5 clientes',
                   'Até 5 ordens de serviço',
-                  'PDF com marca GestUpSystem',
                   'Sem backup em nuvem',
                   'Sem relatórios avançados',
+                  'Sem anexos avançados',
                 ],
-                actionLabel: 'Plano atual',
-                onTap: data.currentPlan == PlanTier.free
-                    ? null
-                    : () => widget.subscriptionService.setPlan(PlanTier.free),
+                actionLabel: data.currentPlan == PlanTier.free
+                    ? 'Plano atual'
+                    : 'Continuar no grátis',
+                onTap: null,
               ),
               _PlanCard(
-                title: 'Pro',
+                title: 'Pro Mensal',
                 subtitle: 'Para operar sem limite no dia a dia',
-                price:
-                    _priceFor(data.products, 'pro') ??
-                    'Configurar no Play Console',
+                price: 'R\$ 29,00/mês',
                 selected: data.currentPlan == PlanTier.pro,
                 highlighted: true,
                 features: const [
-                  'Clientes e OS ilimitados',
+                  'Clientes ilimitados',
+                  'Ordens ilimitadas',
                   'PDF profissional',
                   'Assinatura na tela',
-                  'Agenda e financeiro',
-                  'Backup na nuvem',
-                  'Logo personalizada nas OS',
+                  'Agenda',
+                  'Financeiro',
+                  'Backup',
+                  'Logo personalizada',
+                  'Calculadora de orçamento',
                 ],
-                actionLabel: 'Experimentar Pro',
-                onTap: () => _buyOrExplain(data.products, 'pro'),
+                actionLabel: _openingPlan == MercadoPagoPlan.proMonthly
+                    ? 'Abrindo Mercado Pago...'
+                    : 'Assinar Pro Mensal',
+                onTap: _openingPlan == null
+                    ? () => _openCheckout(MercadoPagoPlan.proMonthly)
+                    : null,
               ),
               _PlanCard(
-                title: 'Premium',
-                subtitle: 'Para crescer com relatórios e recursos avançados',
-                price:
-                    _priceFor(data.products, 'premium') ??
-                    'Configurar no Play Console',
+                title: 'Premium Mensal',
+                subtitle: 'Para crescer com recursos avançados',
+                price: 'R\$ 49,00/mês',
                 selected: data.currentPlan == PlanTier.premium,
                 features: const [
                   'Tudo do Pro',
                   'Relatórios avançados',
-                  'Anexos avançados',
+                  'Anexos',
                   'Exportação PDF/CSV',
-                  'Recursos futuros',
                   'Suporte prioritário',
+                  'Recursos futuros',
                 ],
-                actionLabel: 'Assinar Premium',
-                onTap: () => _buyOrExplain(data.products, 'premium'),
+                actionLabel: _openingPlan == MercadoPagoPlan.premiumMonthly
+                    ? 'Abrindo Mercado Pago...'
+                    : 'Assinar Premium Mensal',
+                onTap: _openingPlan == null
+                    ? () => _openCheckout(MercadoPagoPlan.premiumMonthly)
+                    : null,
               ),
-              const SizedBox(height: 12),
-              const Card(
-                child: ListTile(
-                  leading: Icon(Icons.info_outline),
-                  title: Text('Configuração externa necessária'),
-                  subtitle: Text(
-                    'Crie os produtos no Google Play Console com os IDs documentados no código e publique uma versão de teste para validar compras reais.',
+              _PlanCard(
+                title: 'Pro Anual',
+                subtitle: 'Economia para operar o ano inteiro',
+                price: 'R\$ 299,00/ano',
+                selected: data.currentPlan == PlanTier.pro,
+                features: const [
+                  'Clientes ilimitados',
+                  'Ordens ilimitadas',
+                  'PDF profissional',
+                  'Assinatura na tela',
+                  'Agenda e financeiro',
+                  'Backup',
+                  'Logo personalizada',
+                  'Calculadora de orçamento',
+                ],
+                actionLabel: _openingPlan == MercadoPagoPlan.proAnnual
+                    ? 'Abrindo Mercado Pago...'
+                    : 'Assinar Pro Anual',
+                onTap: _openingPlan == null
+                    ? () => _openCheckout(MercadoPagoPlan.proAnnual)
+                    : null,
+              ),
+              _PlanCard(
+                title: 'Premium Anual',
+                subtitle: 'Plano completo com melhor custo anual',
+                price: 'R\$ 499,00/ano',
+                selected: data.currentPlan == PlanTier.premium,
+                highlighted: true,
+                features: const [
+                  'Tudo do Pro',
+                  'Relatórios avançados',
+                  'Anexos',
+                  'Exportação PDF/CSV',
+                  'Suporte prioritário',
+                  'Recursos futuros',
+                ],
+                actionLabel: _openingPlan == MercadoPagoPlan.premiumAnnual
+                    ? 'Abrindo Mercado Pago...'
+                    : 'Assinar Premium Anual',
+                onTap: _openingPlan == null
+                    ? () => _openCheckout(MercadoPagoPlan.premiumAnnual)
+                    : null,
+              ),
+              SizedBox(height: res.spacingLg),
+              Card(
+                child: Padding(
+                  padding: EdgeInsets.all(res.spacingXl),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Ativação da assinatura',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      SizedBox(height: res.spacingMd),
+                      const Text(
+                        'Pague com segurança pelo Mercado Pago. A confirmação é processada automaticamente pelo servidor GestUpSystem.',
+                      ),
+                      if (data.hasCanceledRenewal) ...[
+                        SizedBox(height: res.spacingLg),
+                        Container(
+                          width: double.infinity,
+                          padding: res.cardPadding,
+                          decoration: BoxDecoration(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.secondaryContainer,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Icon(Icons.event_available_outlined),
+                              SizedBox(width: res.spacingMd),
+                              Expanded(
+                                child: Text(
+                                  data.snapshot.expiresAt == null
+                                      ? 'Renovação cancelada. Não haverá nova cobrança.'
+                                      : 'Renovação cancelada. Seu plano continua ativo até ${MaterialLocalizations.of(context).formatMediumDate(data.snapshot.expiresAt!.toLocal())}.',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      SizedBox(height: res.spacingLg),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: _checking ? null : _verifySubscription,
+                          icon: _checking
+                              ? SizedBox.square(
+                                  dimension: res.spacingXl,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.verified_outlined),
+                          label: const Text('Já paguei, verificar assinatura'),
+                        ),
+                      ),
+                      if (data.canCancel) ...[
+                        SizedBox(height: res.spacingLg),
+                        const Divider(),
+                        SizedBox(height: res.spacingXs),
+                        Text(
+                          'Cancelar assinatura',
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                        SizedBox(height: res.spacingXs),
+                        const Text(
+                          'Interrompe a renovação automática. O plano continua ativo até o fim do período já pago e seus dados não serão apagados.',
+                        ),
+                        SizedBox(height: res.spacingLg),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: _cancelling
+                                ? null
+                                : _confirmCancelSubscription,
+                            icon: _cancelling
+                                ? SizedBox.square(
+                                    dimension: res.spacingXl,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.cancel_outlined),
+                            label: const Text('Cancelar assinatura'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Theme.of(
+                                context,
+                              ).colorScheme.error,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ),
@@ -123,30 +266,62 @@ class _PlansScreenState extends State<PlansScreen> {
     );
   }
 
-  String? _priceFor(List<ProductDetails> products, String tier) {
-    final matches = products.where((item) => item.id.contains(tier)).toList();
-    if (matches.isEmpty) return null;
-    return matches.first.price;
-  }
-
-  Future<void> _buyOrExplain(List<ProductDetails> products, String tier) async {
-    final matches = products.where((item) => item.id.contains(tier)).toList();
-    if (matches.isEmpty) {
-      _showMessage(
-        'Produto não encontrado. Configure os IDs no Play Console e teste em uma versão publicada.',
-      );
-      return;
-    }
-    await widget.subscriptionService.buy(matches.first);
-  }
-
-  Future<void> _restore() async {
+  Future<void> _openCheckout(MercadoPagoPlan plan) async {
+    if (_openingPlan != null) return;
+    setState(() => _openingPlan = plan);
     try {
-      await widget.subscriptionService.restorePurchases();
-      _showMessage('Restauração de compras solicitada.');
+      final result = await widget.subscriptionService.openCheckout(plan);
+      _showMessage(result.message);
+    } finally {
+      if (mounted) setState(() => _openingPlan = null);
+    }
+  }
+
+  Future<void> _verifySubscription() async {
+    setState(() => _checking = true);
+    try {
+      final result = await widget.subscriptionService.verifySubscription();
+      _showMessage(result.message);
       setState(() => _future = _load());
-    } catch (_) {
-      _showMessage('Não foi possível restaurar compras agora.');
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  Future<void> _confirmCancelSubscription() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Cancelar assinatura?'),
+        content: const Text(
+          'A renovação automática será interrompida, mas o plano Pro ou Premium continuará ativo até o fim do mês ou ano já pago. Depois dessa data, a conta voltará para Free. Nenhum dado será apagado.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Voltar'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            icon: const Icon(Icons.cancel_outlined),
+            label: const Text('Confirmar cancelamento'),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _cancelling = true);
+    try {
+      final result = await widget.subscriptionService.cancelSubscription();
+      _showMessage(result.message);
+      setState(() => _future = _load());
+    } finally {
+      if (mounted) setState(() => _cancelling = false);
     }
   }
 
@@ -155,6 +330,51 @@ class _PlansScreenState extends State<PlansScreen> {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+class _HeaderCard extends StatelessWidget {
+  const _HeaderCard({required this.onVerify});
+
+  final VoidCallback? onVerify;
+
+  @override
+  Widget build(BuildContext context) {
+    final res = AppResponsive(context);
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      color: scheme.primaryContainer.withValues(alpha: 0.4),
+      child: Padding(
+        padding: EdgeInsets.all(res.spacingXl),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.workspace_premium_outlined, color: scheme.primary),
+                SizedBox(width: res.spacingMd),
+                Expanded(
+                  child: Text(
+                    'Assinatura GestUpSystem',
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: res.spacingMd),
+            const Text('Pague com segurança pelo Mercado Pago.'),
+            SizedBox(height: res.spacingLg),
+            OutlinedButton.icon(
+              onPressed: onVerify,
+              icon: const Icon(Icons.fact_check_outlined),
+              label: const Text('Já paguei, verificar assinatura'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -181,13 +401,14 @@ class _PlanCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final res = AppResponsive(context);
     final scheme = Theme.of(context).colorScheme;
     return Card(
       color: highlighted
           ? scheme.primaryContainer.withValues(alpha: 0.45)
           : null,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(res.spacingXl),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -206,38 +427,32 @@ class _PlanCard extends StatelessWidget {
               ],
             ),
             Text(subtitle),
-            const SizedBox(height: 8),
+            SizedBox(height: res.spacingMd),
             Text(
               price,
               style: Theme.of(
                 context,
               ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: res.spacingLg),
             ...features.map(
               (feature) => Padding(
-                padding: const EdgeInsets.only(bottom: 6),
+                padding: EdgeInsets.only(bottom: res.spacingSm),
                 child: Row(
                   children: [
-                    Icon(Icons.check_circle, color: scheme.primary, size: 18),
-                    const SizedBox(width: 8),
+                    Icon(Icons.check_circle, color: scheme.primary, size: res.smallIconSize),
+                    SizedBox(width: res.spacingMd),
                     Expanded(child: Text(feature)),
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: res.spacingLg),
             SizedBox(
               width: double.infinity,
               child: highlighted
-                  ? FilledButton(
-                      onPressed: selected ? null : onTap,
-                      child: Text(actionLabel),
-                    )
-                  : OutlinedButton(
-                      onPressed: selected ? null : onTap,
-                      child: Text(actionLabel),
-                    ),
+                  ? FilledButton(onPressed: onTap, child: Text(actionLabel))
+                  : OutlinedButton(onPressed: onTap, child: Text(actionLabel)),
             ),
           ],
         ),
@@ -247,8 +462,21 @@ class _PlanCard extends StatelessWidget {
 }
 
 class _PlansData {
-  _PlansData({required this.currentPlan, required this.products});
+  _PlansData({required this.snapshot});
 
-  final PlanTier currentPlan;
-  final List<ProductDetails> products;
+  final SubscriptionSnapshot snapshot;
+
+  PlanTier get currentPlan => snapshot.plan;
+
+  bool get canCancel =>
+      currentPlan != PlanTier.free ||
+      const {
+        'active',
+        'trial',
+        'pending',
+        'blocked',
+        'past_due',
+      }.contains(snapshot.status);
+
+  bool get hasCanceledRenewal => snapshot.status == 'cancel_at_period_end';
 }

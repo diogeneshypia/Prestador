@@ -1,0 +1,160 @@
+{% extends "layout.html" %}
+{% block title %}Financeiro{% endblock %}
+{% block content %}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Financeiro</h1>
+        <p class="text-muted mb-0">Receita, gastos, lucro estimado e crescimento percentual.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('admin_payment_new') }}" class="btn btn-success"><i class="bi bi-plus-lg"></i> Receita</a>
+        <a href="{{ url_for('admin_expense_new') }}" class="btn btn-outline-danger"><i class="bi bi-plus-lg"></i> Gasto</a>
+    </div>
+</div>
+
+<section class="page-card p-3 mb-4">
+    <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label">Periodo</label>
+            <select name="periodo" class="form-select">
+                {% for key, label in [('mes_atual','Mes atual'),('mes_anterior','Mes anterior'),('ultimos_3_meses','Ultimos 3 meses'),('ultimos_6_meses','Ultimos 6 meses'),('ano_atual','Ano atual'),('personalizado','Personalizado')] %}
+                    <option value="{{ key }}" {% if periodo == key %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">De</label>
+            <input type="date" name="data_inicio" class="form-control" value="{{ summary.periodo_inicio }}">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Ate</label>
+            <input type="date" name="data_fim" class="form-control" value="{{ summary.periodo_fim }}">
+        </div>
+        <div class="col-md-3 d-grid">
+            <button class="btn btn-primary" type="submit"><i class="bi bi-funnel"></i> Aplicar</button>
+        </div>
+    </form>
+</section>
+
+<div class="row g-3 mb-4">
+    {% set cards = [
+        ('Receita mes', summary.receita_mes_atual|currency_br, 'bi-cash-stack'),
+        ('Gastos mes', summary.gastos_mes_atual|currency_br, 'bi-receipt'),
+        ('Lucro estimado', summary.lucro_estimado_mes_atual|currency_br, 'bi-graph-up-arrow'),
+        ('Crescimento receita', summary.crescimento_receita_percentual|percent_br, 'bi-percent'),
+        ('Crescimento lucro', summary.crescimento_lucro_percentual|percent_br, 'bi-bar-chart'),
+        ('Ticket medio', summary.ticket_medio|currency_br, 'bi-ticket-perforated'),
+        ('Clientes ativos', summary.clientes_ativos, 'bi-people'),
+        ('Licencas ativas', summary.licencas_ativas, 'bi-key')
+    ] %}
+    {% for label, value, icon in cards %}
+        <div class="col-sm-6 col-xl-3">
+            <div class="metric-card p-3 h-100">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <div class="text-muted small">{{ label }}</div>
+                        <div class="h4 mb-0">{{ value }}</div>
+                    </div>
+                    <span class="metric-icon"><i class="bi {{ icon }}"></i></span>
+                </div>
+            </div>
+        </div>
+    {% endfor %}
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-7">
+        <section class="page-card p-3 mb-4">
+            <h2 class="h5 mb-3">Resumo por mes</h2>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Mes</th>
+                            <th>Receita</th>
+                            <th>Gastos</th>
+                            <th>Lucro</th>
+                            <th>Clientes</th>
+                            <th>Crescimento</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in monthly_rows %}
+                            <tr>
+                                <td>{{ row.mes }}</td>
+                                <td>{{ row.receita|currency_br }}</td>
+                                <td>{{ row.gastos|currency_br }}</td>
+                                <td>{{ row.lucro|currency_br }}</td>
+                                <td>{{ row.clientes_ativos }}</td>
+                                <td>{{ row.crescimento|percent_br }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="page-card p-3">
+            <h2 class="h5 mb-3">Gastos por categoria</h2>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead><tr><th>Categoria</th><th class="text-end">Total</th></tr></thead>
+                    <tbody>
+                        {% for row in categories %}
+                            <tr><td>{{ row.categoria }}</td><td class="text-end">{{ row.total|currency_br }}</td></tr>
+                        {% else %}
+                            <tr><td colspan="2" class="text-center text-muted py-4">Sem gastos no periodo.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-xl-5">
+        <section class="page-card p-3 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h5 mb-0">Ultimas receitas</h2>
+                <a href="{{ url_for('admin_payments') }}" class="btn btn-sm btn-outline-secondary">Ver todas</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <tbody>
+                        {% for payment in latest_payments %}
+                            <tr>
+                                <td>{{ payment.descricao or payment.cliente_nome or 'Pagamento' }}<span class="d-block text-muted small">{{ payment.data_pagamento.strftime('%d/%m/%Y') if payment.data_pagamento else '' }}</span></td>
+                                <td class="text-end fw-semibold">{{ payment.valor|currency_br }}</td>
+                            </tr>
+                        {% else %}
+                            <tr><td class="text-muted py-3">Nenhuma receita registrada.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="page-card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h5 mb-0">Ultimos gastos</h2>
+                <a href="{{ url_for('admin_expenses') }}" class="btn btn-sm btn-outline-secondary">Ver todos</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <tbody>
+                        {% for expense in latest_expenses %}
+                            <tr>
+                                <td>{{ expense.descricao }}<span class="d-block text-muted small">{{ expense.data_gasto.strftime('%d/%m/%Y') if expense.data_gasto else '' }}</span></td>
+                                <td class="text-end fw-semibold">{{ expense.valor|currency_br }}</td>
+                            </tr>
+                        {% else %}
+                            <tr><td class="text-muted py-3">Nenhum gasto registrado.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</div>
+
+{% endblock %}

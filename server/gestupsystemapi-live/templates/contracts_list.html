@@ -1,0 +1,95 @@
+{% extends "layout.html" %}
+{% block title %}Contratos{% endblock %}
+{% block content %}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Contratos digitais</h1>
+        <p class="text-muted mb-0">Contratos assinados pelo GestUpSystem Veiculos 2.0.2.</p>
+    </div>
+</div>
+
+<section class="page-card p-3 mb-4">
+    <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label">Loja</label>
+            <input type="text" name="loja" class="form-control" value="{{ filters.loja }}" placeholder="Nome da loja">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Documento</label>
+            <input type="text" name="documento" class="form-control" value="{{ filters.documento }}" placeholder="CPF/CNPJ">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Versao</label>
+            <input type="text" name="versao" class="form-control" value="{{ filters.versao }}" placeholder="Contrato">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">De</label>
+            <input type="date" name="data_inicio" class="form-control" value="{{ filters.data_inicio }}">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Ate</label>
+            <input type="date" name="data_fim" class="form-control" value="{{ filters.data_fim }}">
+        </div>
+        <div class="col-md-1 d-grid">
+            <button class="btn btn-primary" type="submit" title="Filtrar"><i class="bi bi-search"></i></button>
+        </div>
+    </form>
+</section>
+
+<section class="page-card p-0">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Loja</th>
+                    <th>Documento</th>
+                    <th>Versao</th>
+                    <th>Recebido</th>
+                    <th>Vinculo</th>
+                    <th class="text-end">Acoes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for contrato in contratos %}
+                    <tr>
+                        <td>
+                            <strong>{{ contrato.loja_nome or 'Sem nome' }}</strong>
+                            <span class="d-block small text-muted">{{ contrato.loja_email or '' }}</span>
+                        </td>
+                        <td>{{ contrato.loja_documento or '-' }}</td>
+                        <td>
+                            <span class="badge text-bg-light">{{ contrato.contract_version or '-' }}</span>
+                            <span class="d-block small text-muted">{{ contrato.app_version or '' }}</span>
+                        </td>
+                        <td>{{ contrato.data_recebimento.strftime('%d/%m/%Y %H:%M') if contrato.data_recebimento else '-' }}</td>
+                        <td>
+                            {% if contrato.cliente_id %}
+                                <span class="badge text-bg-success">Cliente</span>
+                                <span class="d-block small">{{ contrato.cliente_nome }}</span>
+                            {% else %}
+                                <span class="badge text-bg-warning">Pendente</span>
+                            {% endif %}
+                            {% if contrato.licenca_id %}
+                                <span class="d-block small text-muted">{{ contrato.licenca_chave }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ url_for('admin_contract_detail', contract_id=contrato.id) }}" class="btn btn-outline-primary" title="Detalhes"><i class="bi bi-eye"></i></a>
+                                <a href="{{ url_for('admin_contract_download', contract_id=contrato.id) }}" class="btn btn-outline-success" title="Baixar PDF"><i class="bi bi-download"></i></a>
+                                <form method="post" action="{{ url_for('admin_contract_delete', contract_id=contrato.id) }}" onsubmit="return confirm('Apagar definitivamente o contrato #{{ contrato.id }} e seus arquivos?');">
+                                    <button class="btn btn-outline-danger" type="submit" title="Apagar contrato"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6" class="text-center text-muted py-4">Nenhum contrato recebido.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% endblock %}

@@ -7,6 +7,7 @@ import '../services/location_service.dart';
 import '../services/subscription_service.dart';
 import '../utils/app_formatters.dart';
 import '../utils/app_launchers.dart';
+import '../utils/app_responsive.dart';
 import '../widgets/common_widgets.dart';
 
 class ContactsScreen extends StatefulWidget {
@@ -186,12 +187,15 @@ class _ContactCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final res = AppResponsive(context);
+    final name = contact.name;
+    final avatarChar = name.isNotEmpty ? name[0].toUpperCase() : '?';
     return Card(
       child: InkWell(
         onTap: onEdit,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(res.scale(8)),
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: res.cardPadding,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -199,9 +203,10 @@ class _ContactCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   CircleAvatar(
-                    child: Text(contact.name.substring(0, 1).toUpperCase()),
+                    radius: res.iconContainerSize / 2,
+                    child: Text(avatarChar),
                   ),
-                  const SizedBox(width: 12),
+                  SizedBox(width: res.spacingLg),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -211,7 +216,7 @@ class _ContactCard extends StatelessWidget {
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         Text(
-                          '${contact.type} • ${contact.company?.isNotEmpty == true ? contact.company : 'sem empresa'}',
+                          '${contact.type} \u2022 ${contact.company?.isNotEmpty == true ? contact.company : 'sem empresa'}',
                           style: TextStyle(color: scheme.onSurfaceVariant),
                         ),
                         if (contact.document?.isNotEmpty == true)
@@ -256,25 +261,25 @@ class _ContactCard extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: res.spacingMd),
               Wrap(
-                spacing: 8,
+                spacing: res.spacingMd,
                 children: [
                   IconButton.filledTonal(
                     tooltip: 'Ligar',
                     onPressed: () => AppLaunchers.phone(contact.phone),
-                    icon: const Icon(Icons.call),
+                    icon: Icon(Icons.call, size: res.iconSize),
                   ),
                   IconButton.filledTonal(
                     tooltip: 'WhatsApp',
                     onPressed: () => AppLaunchers.whatsapp(contact.whatsapp),
-                    icon: const Icon(Icons.chat),
+                    icon: Icon(Icons.chat, size: res.iconSize),
                   ),
                   IconButton.filledTonal(
                     tooltip: 'Localização',
                     onPressed: () =>
                         AppLaunchers.maps(contact.mapLink ?? contact.address),
-                    icon: const Icon(Icons.location_on_outlined),
+                    icon: Icon(Icons.location_on_outlined, size: res.iconSize),
                   ),
                 ],
               ),
@@ -397,19 +402,6 @@ class _ContactFormScreenState extends State<ContactFormScreen> {
             ),
             const SizedBox(height: 12),
             TextFormField(
-              controller: _document,
-              decoration: const InputDecoration(
-                labelText: 'CPF/CNPJ opcional',
-                prefixIcon: Icon(Icons.article_outlined),
-              ),
-              inputFormatters: [AppFormatters.cpfCnpjMask()],
-              validator: (value) =>
-                  AppFormatters.isValidCpfCnpjSize(value ?? '')
-                  ? null
-                  : 'CPF/CNPJ incompleto.',
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
               controller: _phone,
               decoration: const InputDecoration(
                 labelText: 'Telefone',
@@ -417,9 +409,13 @@ class _ContactFormScreenState extends State<ContactFormScreen> {
               ),
               keyboardType: TextInputType.phone,
               inputFormatters: [AppFormatters.phoneMask()],
-              validator: (value) => AppFormatters.isValidPhoneSize(value ?? '')
-                  ? null
-                  : 'Telefone deve ter DDD.',
+              validator: (value) {
+                final phone = value ?? '';
+                if (phone.isNotEmpty && !AppFormatters.isValidPhoneSize(phone)) {
+                  return 'Telefone deve ter DDD.';
+                }
+                return null;
+              },
             ),
             const SizedBox(height: 12),
             TextFormField(
@@ -430,98 +426,122 @@ class _ContactFormScreenState extends State<ContactFormScreen> {
               ),
               keyboardType: TextInputType.phone,
               inputFormatters: [AppFormatters.phoneMask()],
-              validator: (value) => AppFormatters.isValidPhoneSize(value ?? '')
-                  ? null
-                  : 'WhatsApp deve ter DDD.',
+              validator: (value) {
+                final wa = value ?? '';
+                if (wa.isNotEmpty && !AppFormatters.isValidPhoneSize(wa)) {
+                  return 'WhatsApp deve ter DDD.';
+                }
+                return null;
+              },
             ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _email,
-              decoration: const InputDecoration(
-                labelText: 'E-mail',
-                prefixIcon: Icon(Icons.mail_outline),
-              ),
-              keyboardType: TextInputType.emailAddress,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _company,
-              decoration: const InputDecoration(
-                labelText: 'Empresa vinculada',
-                prefixIcon: Icon(Icons.business_outlined),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => setState(() => _whatsapp.text = _phone.text),
+                icon: const Icon(Icons.content_copy, size: 18),
+                label: const Text('Usar o mesmo número no WhatsApp'),
               ),
             ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _address,
-              decoration: const InputDecoration(
-                labelText: 'Endereço',
-                prefixIcon: Icon(Icons.home_outlined),
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              title: const Text('Dados opcionais'),
+              subtitle: const Text(
+                'Documento, e-mail, empresa, endereço e observações',
               ),
-              minLines: 1,
-              maxLines: 2,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _zipCode,
-              decoration: const InputDecoration(
-                labelText: 'CEP',
-                prefixIcon: Icon(Icons.markunread_mailbox_outlined),
-                hintText: '00000-000',
-              ),
-              keyboardType: TextInputType.number,
-              inputFormatters: [AppFormatters.cepMask()],
-              validator: (value) => AppFormatters.isValidCepSize(value ?? '')
-                  ? null
-                  : 'CEP incompleto.',
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _map,
-              decoration: const InputDecoration(
-                labelText: 'Link/localização do Google Maps',
-                prefixIcon: Icon(Icons.location_on_outlined),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
               children: [
-                OutlinedButton.icon(
-                  onPressed: () => AppLaunchers.maps(
-                    _map.text.trim().isNotEmpty ? _map.text : _address.text,
+                TextFormField(
+                  controller: _document,
+                  decoration: const InputDecoration(
+                    labelText: 'CPF/CNPJ',
+                    prefixIcon: Icon(Icons.article_outlined),
                   ),
-                  icon: const Icon(Icons.map_outlined),
-                  label: const Text('Abrir no mapa'),
+                  inputFormatters: [AppFormatters.cpfCnpjMask()],
+                  validator: (value) =>
+                      AppFormatters.isValidCpfCnpjSize(value ?? '')
+                      ? null
+                      : 'CPF/CNPJ incompleto.',
                 ),
-                OutlinedButton.icon(
-                  onPressed: _useCurrentLocation,
-                  icon: const Icon(Icons.my_location_outlined),
-                  label: const Text('Usar localização atual'),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _email,
+                  decoration: const InputDecoration(
+                    labelText: 'E-mail',
+                    prefixIcon: Icon(Icons.mail_outline),
+                  ),
+                  keyboardType: TextInputType.emailAddress,
                 ),
-                OutlinedButton.icon(
-                  onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'TODO: escolher no mapa usando google_maps_flutter e uma API key.',
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _company,
+                  decoration: const InputDecoration(
+                    labelText: 'Empresa vinculada',
+                    prefixIcon: Icon(Icons.business_outlined),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _address,
+                  decoration: const InputDecoration(
+                    labelText: 'Endereço',
+                    prefixIcon: Icon(Icons.home_outlined),
+                  ),
+                  minLines: 1,
+                  maxLines: 2,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _zipCode,
+                  decoration: const InputDecoration(
+                    labelText: 'CEP',
+                    prefixIcon: Icon(Icons.markunread_mailbox_outlined),
+                    hintText: '00000-000',
+                  ),
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [AppFormatters.cepMask()],
+                  validator: (value) =>
+                      AppFormatters.isValidCepSize(value ?? '')
+                      ? null
+                      : 'CEP incompleto.',
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _map,
+                  decoration: const InputDecoration(
+                    labelText: 'Link/localização do Google Maps',
+                    prefixIcon: Icon(Icons.location_on_outlined),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => AppLaunchers.maps(
+                        _map.text.trim().isNotEmpty ? _map.text : _address.text,
                       ),
+                      icon: const Icon(Icons.map_outlined),
+                      label: const Text('Abrir no mapa'),
                     ),
-                  ),
-                  icon: const Icon(Icons.add_location_alt_outlined),
-                  label: const Text('Escolher no mapa'),
+                    OutlinedButton.icon(
+                      onPressed: _useCurrentLocation,
+                      icon: const Icon(Icons.my_location_outlined),
+                      label: const Text('Usar localização atual'),
+                    ),
+                  ],
                 ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _notes,
+                  decoration: const InputDecoration(
+                    labelText: 'Observações',
+                    prefixIcon: Icon(Icons.notes_outlined),
+                  ),
+                  minLines: 3,
+                  maxLines: 5,
+                ),
+                const SizedBox(height: 8),
               ],
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _notes,
-              decoration: const InputDecoration(
-                labelText: 'Observações',
-                prefixIcon: Icon(Icons.notes_outlined),
-              ),
-              minLines: 3,
-              maxLines: 5,
             ),
             if (widget.attachmentService != null) ...[
               const SizedBox(height: 16),

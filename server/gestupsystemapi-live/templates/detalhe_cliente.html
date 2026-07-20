@@ -1,0 +1,283 @@
+{% extends "layout.html" %}
+{% block title %}Detalhe do Cliente{% endblock %}
+{% block content %}
+<h5 class="card-title">Gerenciar Cliente: {{ cliente.nome }}</h5>
+
+<form method="post" class="mb-4 p-3 border rounded bg-light">
+    <h6 class="border-bottom pb-2">Informações do Cliente</h6>
+    <div class="row g-3">
+        <div class="col-md-6"><label class="form-label">Nome*</label><input type="text" class="form-control" name="nome" value="{{ cliente.nome }}" required></div>
+        <div class="col-md-6"><label class="form-label">Tipo*</label>
+            <select name="tipo_documento" class="form-select">
+                <option value="CPF" {% if cliente.tipo_documento == 'CPF' %}selected{% endif %}>CPF</option>
+                <option value="CNPJ" {% if cliente.tipo_documento == 'CNPJ' %}selected{% endif %}>CNPJ</option>
+            </select>
+        </div>
+        <div class="col-md-6"><label class="form-label">Documento*</label><input type="text" class="form-control" name="documento" value="{{ cliente.documento }}" required></div>
+        <div class="col-md-6"><label class="form-label">E-mail</label><input type="email" class="form-control" name="email" value="{{ cliente.email or '' }}"></div>
+        <div class="col-md-6"><label class="form-label">Telefone</label><input type="text" class="form-control" name="telefone" value="{{ cliente.telefone or '' }}"></div>
+        <div class="col-12"><button type="submit" class="btn btn-sm btn-success">Salvar Alterações do Cliente</button></div>
+    </div>
+</form>
+
+<div class="p-3 border rounded mb-4 shadow-sm bg-white">
+    <h6 class="border-bottom pb-2 text-primary">Gerar Nova Licença</h6>
+    <form action="{{ url_for('gerar_licenca_cliente', cliente_id=cliente.id) }}" method="post" class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label fw-bold">Plano de Licença</label>
+            <select name="plano" class="form-select">
+                <option value="MENSAL">Plano Mensal (30 dias)</option>
+                <option value="ANUAL">Plano Anual (365 dias)</option>
+                <option value="VITALICIO">Plano Vitalício (sem expiração)</option>
+            </select>
+        </div>
+        
+        <div class="col-md-3">
+            <label class="form-label fw-bold">Valor (R$)</label>
+            <div class="input-group">
+                <span class="input-group-text">R$</span>
+                <input type="text" name="valor" class="form-control" placeholder="0,00" required>
+            </div>
+            <div class="form-text small">Use vírgula para centavos (ex: 50,00)</div>
+        </div>
+
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-primary w-100">
+                <i class="bi bi-plus-lg"></i> Gerar Licença
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="mt-4">
+    <h6 class="border-bottom pb-2">Licenças Associadas (Grupo)</h6>
+    <div class="table-responsive">
+        <table class="table table-sm table-striped table-bordered align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Chave</th>
+                    <th>Valor</th>
+                    <th>Plano</th>
+                    <th>Status</th>
+                    <th>Expira em</th>
+                    <th style="min-width: 150px;">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for licenca in licencas %}
+                {% set hoje = modules.datetime.date.today() %}
+                {% set dias_restantes = (licenca.data_expiracao - hoje).days if licenca.data_expiracao else 9999 %}
+                <tr class="
+                    {% if licenca.status == 'EXPIRADA' or (licenca.data_expiracao and dias_restantes < 0) %} table-danger
+                    {% elif licenca.status == 'INATIVA' %} table-secondary
+                    {% elif licenca.data_expiracao and dias_restantes < modules.DIAS_AVISO_VENCIMENTO %} table-warning
+                    {% endif %}">
+
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <code class="me-2">{{ licenca.chave_licenca }}</code>
+                            <button class="btn btn-sm btn-outline-secondary py-0 px-1"
+                                    onclick="copiarChave('{{ licenca.chave_licenca }}', this)"
+                                    title="Copiar Chave">
+                                <i class="bi bi-clipboard"></i>
+                            </button>
+                        </div>
+                        <small class="text-muted d-block mt-1">
+                            HWID: {{ licenca.hardware_id or 'Não ativada' }}
+                            {% if licenca.hardware_id %}
+                            <a href="{{ url_for('resetar_hwid', licenca_id=licenca.id) }}" 
+                               class="text-danger ms-1 text-decoration-none"
+                               onclick="return confirm('Resetar HWID?');" title="Resetar">
+                                <i class="bi bi-x-circle"></i>
+                            </a>
+                            {% endif %}
+                        </small>
+                    </td>
+
+                    <td>
+                        <strong>R$ {{ "%.2f"|format(licenca.valor or 0)|replace('.', ',') }}</strong>
+                    </td>
+                    
+                    <td><span class="badge bg-info text-dark">{{ licenca.plano }}</span></td>
+
+                    <td class="text-center">
+                        {% if licenca.status == 'ATIVA' %}<span class="badge bg-success">ATIVA</span>
+                        {% elif licenca.status == 'INATIVA' %}<span class="badge bg-secondary">INATIVA</span>
+                        {% elif licenca.status == 'EXPIRADA' or (licenca.data_expiracao and dias_restantes < 0) %}<span class="badge bg-danger">EXPIRADA</span>
+                        {% else %}<span class="badge bg-warning text-dark">DISPONÍVEL</span>{% endif %}
+                    </td>
+
+                    <td>
+                        {{ licenca.data_expiracao.strftime('%d/%m/%Y') if licenca.data_expiracao else 'Nunca' }}
+                        {% if licenca.data_expiracao and dias_restantes >= 0 %}
+                            <br><small class="text-muted">({{ dias_restantes }} dias)</small>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <div class="btn-group" role="group">
+                            <button class="btn btn-sm btn-outline-primary" 
+                                    data-bs-toggle="modal" 
+                                    data-bs-target="#modalEditarLicenca"
+                                    data-id="{{ licenca.id }}"
+                                    data-plano="{{ licenca.plano }}"
+                                    data-vencimento="{{ licenca.data_expiracao }}"
+                                    data-valor="{{ licenca.valor or 0 }}"
+                                    title="Editar">
+                                <i class="bi bi-pencil-square"></i>
+                            </button>
+
+                            {% if licenca.status == 'ATIVA' %}
+                                <a href="{{ url_for('mudar_status_licenca', licenca_id=licenca.id, novo_status='INATIVA') }}" class="btn btn-sm btn-outline-warning" title="Desativar"><i class="bi bi-power"></i></a>
+                            {% elif licenca.status != 'EXPIRADA' %}
+                                <a href="{{ url_for('mudar_status_licenca', licenca_id=licenca.id, novo_status='ATIVA') }}" class="btn btn-sm btn-outline-success" title="Reativar"><i class="bi bi-power"></i></a>
+                            {% endif %}
+
+                            {% if licenca.plano != 'VITALICIO' %}
+                                <button class="btn btn-sm btn-outline-info"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#modalRenovar"
+                                        data-licenca-id="{{ licenca.id }}"
+                                        data-licenca-plano="{{ licenca.plano }}"
+                                        title="Renovar">
+                                    <i class="bi bi-calendar-check"></i>
+                                </button>
+                            {% endif %}
+
+                            <form action="{{ url_for('apagar_licenca', licenca_id=licenca.id) }}" method="post" onsubmit="return confirm('Tem certeza?');" style="display: inline;">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Apagar"><i class="bi bi-trash-fill"></i></button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-center text-muted">Nenhuma licença gerada para este cliente.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mt-5 p-3 border border-danger rounded bg-light">
+    <h6 class="text-danger"><i class="bi bi-exclamation-triangle-fill"></i> Zona de Perigo</h6>
+    <form action="{{ url_for('apagar_cliente', cliente_id=cliente.id) }}" method="post" 
+          onsubmit="return confirm('ATENÇÃO!\nTem certeza que deseja apagar {{ cliente.nome }}?\n\nTODAS as licenças deste cliente também serão apagadas PERMANENTEMENTE.');">
+        <button type="submit" class="btn btn-danger btn-sm">
+            <i class="bi bi-trash-fill"></i> Apagar Cliente
+        </button>
+    </form>
+</div>
+<a href="{{ url_for('gerenciar_clientes') }}" class="btn btn-secondary mt-3"><i class="bi bi-arrow-left"></i> Voltar</a>
+
+<div class="modal fade" id="modalRenovar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Renovar Licença</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Plano: <strong class="badge bg-info" id="modalPlano"></strong></p>
+                <div class="d-grid gap-3">
+                    <a id="btnRenovarAgora" href="#" class="btn btn-primary">Renovar Agora (a partir de hoje)</a>
+                    <a id="btnAgendarRenovacao" href="#" class="btn btn-success">Agendar (somar ao vencimento)</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalEditarLicenca" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="formEditarLicenca" action="" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title">Editar Licença</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Plano</label>
+                        <select name="plano" id="editPlano" class="form-select" onchange="toggleDataInput()">
+                            <option value="MENSAL">MENSAL</option>
+                            <option value="ANUAL">ANUAL</option>
+                            <option value="VITALICIO">VITALICIO</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Valor da Licença (R$)</label>
+                        <input type="text" name="valor" id="editValor" class="form-control" placeholder="0,00">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Data de Vencimento</label>
+                        <input type="date" name="data_vencimento" id="editData" class="form-control">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function copiarChave(texto, botao) {
+        navigator.clipboard.writeText(texto).then(() => {
+            let original = botao.innerHTML;
+            botao.innerHTML = '<i class="bi bi-check-lg text-success"></i>';
+            setTimeout(() => { botao.innerHTML = original; }, 1500);
+        });
+    }
+
+    var modalRenovarEl = document.getElementById('modalRenovar');
+    if (modalRenovarEl) {
+        modalRenovarEl.addEventListener('show.bs.modal', function (event) {
+            var button = event.relatedTarget;
+            var licencaId = button.getAttribute('data-licenca-id');
+            var plano = button.getAttribute('data-licenca-plano');
+            modalRenovarEl.querySelector('#modalPlano').textContent = plano;
+            modalRenovarEl.querySelector('#btnRenovarAgora').href = "/admin/licenca/" + licencaId + "/renovar";
+            modalRenovarEl.querySelector('#btnAgendarRenovacao').href = "/admin/licenca/" + licencaId + "/agendar_renovacao";
+        });
+    }
+
+    var modalEditar = document.getElementById('modalEditarLicenca');
+    if (modalEditar) {
+        modalEditar.addEventListener('show.bs.modal', function (event) {
+            var button = event.relatedTarget;
+            var id = button.getAttribute('data-id');
+            var plano = button.getAttribute('data-plano');
+            var vencimento = button.getAttribute('data-vencimento');
+            var valor = button.getAttribute('data-valor');
+
+            var form = modalEditar.querySelector('#formEditarLicenca');
+            form.action = "/admin/licenca/" + id + "/editar_manual";
+
+            modalEditar.querySelector('#editPlano').value = plano;
+            modalEditar.querySelector('#editValor').value = valor;
+            
+            var inputData = modalEditar.querySelector('#editData');
+            if (vencimento && vencimento !== 'None') {
+                inputData.value = vencimento;
+            } else {
+                inputData.value = '';
+            }
+            toggleDataInput();
+        });
+    }
+
+    function toggleDataInput() {
+        var p = document.getElementById('editPlano').value;
+        var d = document.getElementById('editData');
+        d.disabled = (p === 'VITALICIO');
+        if(d.disabled) d.value = '';
+    }
+</script>
+{% endblock %}

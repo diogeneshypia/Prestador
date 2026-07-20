@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../utils/app_responsive.dart';
+
 class SectionHeader extends StatelessWidget {
   const SectionHeader({
     super.key,
@@ -14,8 +16,9 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final res = AppResponsive(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      padding: EdgeInsets.fromLTRB(res.scale(16), res.spacingXl, res.scale(16), res.spacingMd),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -34,7 +37,7 @@ class SectionHeader extends StatelessWidget {
               ],
             ),
           ),
-          ?trailing,
+          if (trailing != null) Flexible(child: trailing!),
         ],
       ),
     );
@@ -63,55 +66,61 @@ class SummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final accent = color ?? scheme.primary;
+    final res = AppResponsive(context);
+    final containerSize = res.iconContainerSize;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: res.cardPadding,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
               Row(
                 children: [
                   Container(
-                    width: 40,
-                    height: 40,
+                    width: containerSize,
+                    height: containerSize,
                     decoration: BoxDecoration(
                       color: accent.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(res.scale(8)),
                     ),
-                    child: Icon(icon, color: accent),
+                    child: Icon(icon, color: accent, size: res.iconSize),
                   ),
                   const Spacer(),
-                  Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
+                  Icon(Icons.chevron_right, color: scheme.onSurfaceVariant, size: res.iconSize),
                 ],
               ),
-              const SizedBox(height: 14),
-              Text(
-                value,
-                style: Theme.of(
-                  context,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+              SizedBox(height: res.spacingSm),
+              Flexible(
+                child: Text(
+                  value,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                title,
-                style: Theme.of(context).textTheme.bodyMedium,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              if (subtitle != null) ...[
-                const SizedBox(height: 2),
-                Text(
-                  subtitle!,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
+              Flexible(
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.bodySmall,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-              ],
+              ),
+              if (subtitle != null)
+                Flexible(
+                  child: Text(
+                    subtitle!,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
             ],
           ),
         ),
@@ -135,16 +144,17 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final res = AppResponsive(context);
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: EdgeInsets.all(res.scale(32)),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48, color: scheme.primary),
-            const SizedBox(height: 12),
+            Icon(icon, size: res.largeIconSize * 1.5, color: scheme.primary),
+            SizedBox(height: res.spacingLg),
             Text(title, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 4),
+            SizedBox(height: res.spacingXs),
             Text(
               message,
               textAlign: TextAlign.center,
@@ -171,24 +181,29 @@ class SearchBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: SearchBar(
-        controller: controller,
-        hintText: hint,
-        leading: const Icon(Icons.search),
-        trailing: [
-          if (controller.text.isNotEmpty)
-            IconButton(
-              tooltip: 'Limpar',
-              onPressed: () {
-                controller.clear();
-                onChanged('');
-              },
-              icon: const Icon(Icons.close),
-            ),
-        ],
-        onChanged: onChanged,
+    final res = AppResponsive(context);
+    final maxWidth = res.isDesktop ? res.maxContentWidth : null;
+    return Center(
+      child: Container(
+        constraints: maxWidth != null ? BoxConstraints(maxWidth: maxWidth) : null,
+        padding: EdgeInsets.fromLTRB(res.scale(16), res.spacingMd, res.scale(16), res.spacingMd),
+        child: SearchBar(
+          controller: controller,
+          hintText: hint,
+          leading: Icon(Icons.search, size: res.iconSize),
+          trailing: [
+            if (controller.text.isNotEmpty)
+              IconButton(
+                tooltip: 'Limpar',
+                onPressed: () {
+                  controller.clear();
+                  onChanged('');
+                },
+                icon: Icon(Icons.close, size: res.iconSize),
+              ),
+          ],
+          onChanged: onChanged,
+        ),
       ),
     );
   }
@@ -206,12 +221,12 @@ class ResponsiveList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final res = AppResponsive(context);
     return LayoutBuilder(
       builder: (context, constraints) {
+        final horizontalPadding = constraints.maxWidth > 900 ? res.scale(24) : res.scale(16);
         return ListView(
-          padding: EdgeInsets.symmetric(
-            horizontal: constraints.maxWidth > 900 ? 24 : 0,
-          ).add(padding),
+          padding: EdgeInsets.symmetric(horizontal: horizontalPadding).add(padding),
           children: children,
         );
       },
@@ -223,6 +238,7 @@ Future<bool> confirmDelete(BuildContext context, String itemName) async {
   final result = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
+      icon: const Icon(Icons.warning_amber_rounded, color: Colors.orange),
       title: const Text('Confirmar exclusão'),
       content: Text(
         'Deseja excluir "$itemName"? Esta ação não pode ser desfeita.',

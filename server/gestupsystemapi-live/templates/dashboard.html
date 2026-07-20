@@ -1,0 +1,252 @@
+{% extends "layout.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Dashboard</h1>
+        <p class="text-muted mb-0">Resumo operacional, financeiro e alertas do servidor.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('cadastrar_cliente') }}" class="btn btn-primary"><i class="bi bi-person-plus"></i> Novo cliente</a>
+        <a href="{{ url_for('admin_backup_create') }}" class="btn btn-outline-primary" onclick="event.preventDefault(); document.getElementById('quickBackupForm').submit();"><i class="bi bi-cloud-arrow-down"></i> Backup</a>
+        <form id="quickBackupForm" action="{{ url_for('admin_backup_create') }}" method="post" class="d-none"></form>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="metric-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small">Receita do mes</div>
+                    <div class="h4 mb-0">{{ finance.receita_mes_atual|currency_br }}</div>
+                </div>
+                <span class="metric-icon"><i class="bi bi-cash-stack"></i></span>
+            </div>
+            <div class="small mt-3 {% if finance.crescimento_receita_percentual >= 0 %}text-success{% else %}text-danger{% endif %}">
+                {{ finance.crescimento_receita_percentual|percent_br }} vs periodo anterior
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="metric-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small">Gastos do mes</div>
+                    <div class="h4 mb-0">{{ finance.gastos_mes_atual|currency_br }}</div>
+                </div>
+                <span class="metric-icon"><i class="bi bi-receipt-cutoff"></i></span>
+            </div>
+            <div class="small text-muted mt-3">Anterior: {{ finance.gastos_mes_anterior|currency_br }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="metric-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small">Lucro estimado</div>
+                    <div class="h4 mb-0">{{ finance.lucro_estimado_mes_atual|currency_br }}</div>
+                </div>
+                <span class="metric-icon"><i class="bi bi-graph-up-arrow"></i></span>
+            </div>
+            <div class="small mt-3 {% if finance.crescimento_lucro_percentual >= 0 %}text-success{% else %}text-danger{% endif %}">
+                {{ finance.crescimento_lucro_percentual|percent_br }} de crescimento
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="metric-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small">Clientes ativos</div>
+                    <div class="h4 mb-0">{{ finance.clientes_ativos }}</div>
+                </div>
+                <span class="metric-icon"><i class="bi bi-people"></i></span>
+            </div>
+            <div class="small mt-3 {% if finance.crescimento_clientes_percentual >= 0 %}text-success{% else %}text-danger{% endif %}">
+                {{ finance.crescimento_clientes_percentual|percent_br }} novos clientes
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="metric-card p-3 h-100">
+            <div class="text-muted small">Licencas ativas</div>
+            <div class="h4 mb-0">{{ finance.licencas_ativas }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="metric-card p-3 h-100">
+            <div class="text-muted small">Contratos recebidos</div>
+            <div class="h4 mb-0">{{ finance.contratos_recebidos }}</div>
+            <div class="small text-muted">{{ finance.contratos_recebidos_mes }} no periodo</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="metric-card p-3 h-100">
+            <div class="text-muted small">Ticket medio</div>
+            <div class="h4 mb-0">{{ finance.ticket_medio|currency_br }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="metric-card p-3 h-100">
+            <div class="text-muted small">Ultimo backup</div>
+            {% if finance.ultimo_backup %}
+                <div class="fw-semibold">{{ finance.ultimo_backup.criado_em.strftime('%d/%m/%Y %H:%M') }}</div>
+                <div class="small text-muted">{{ finance.ultimo_backup.status }}</div>
+            {% else %}
+                <div class="fw-semibold text-muted">Nenhum backup</div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="metric-card p-3 h-100">
+            <div class="text-muted small">Novos trials/leads</div>
+            <div class="h4 mb-0">{{ stats.leads_novos or 0 }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="metric-card p-3 h-100">
+            <div class="text-muted small">Leads dos ultimos 7 dias</div>
+            <div class="h4 mb-0">{{ stats.leads_ultimos_7_dias or 0 }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="metric-card p-3 h-100">
+            <div class="text-muted small">Leads convertidos</div>
+            <div class="h4 mb-0">{{ stats.leads_convertidos or 0 }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="metric-card p-3 h-100">
+            <div class="text-muted small">Leads sem contato</div>
+            <div class="h4 mb-0">{{ stats.leads_sem_contato or 0 }}</div>
+        </div>
+    </div>
+    {% set anuncios = stats.anuncios or {} %}
+    <div class="col-sm-6 col-xl-3">
+        <div class="metric-card p-3 h-100">
+            <div class="text-muted small">Anuncios ativos</div>
+            <div class="h4 mb-0">{{ anuncios.ativos or 0 }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="metric-card p-3 h-100">
+            <div class="text-muted small">Anuncios vistos</div>
+            <div class="h4 mb-0">{{ anuncios.vistos or 0 }}</div>
+            <div class="small text-muted">{{ anuncios.visualizacoes or 0 }} abriram a janela</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="metric-card p-3 h-100">
+            <div class="text-muted small">Cliques em anuncios</div>
+            <div class="h4 mb-0">{{ anuncios.cliques or 0 }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="metric-card p-3 h-100">
+            <div class="text-muted small">Encerrando hoje</div>
+            <div class="h4 mb-0">{{ anuncios.encerrando_hoje or 0 }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="metric-card p-3 h-100">
+            <div class="text-muted small">Anuncio mais visto</div>
+            {% if anuncios.mais_visto %}
+                <div class="fw-semibold">{{ anuncios.mais_visto.titulo }}</div>
+                <div class="small text-muted">{{ anuncios.mais_visto.visualizacoes or 0 }} views</div>
+            {% else %}
+                <div class="fw-semibold text-muted">Nenhum anuncio</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-7">
+        <section class="page-card p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h5 mb-0">Licencas vencendo em 7 dias</h2>
+                <a href="{{ url_for('gerenciar_clientes') }}" class="btn btn-sm btn-outline-secondary">Ver clientes</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Cliente</th>
+                            <th>Plano</th>
+                            <th>Vencimento</th>
+                            <th class="text-end">Acao</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for lic in vencendo %}
+                            {% set dias = (lic.data_expiracao - modules.datetime.date.today()).days %}
+                            <tr>
+                                <td><a class="fw-semibold text-decoration-none" href="{{ url_for('detalhe_cliente', cliente_id=lic.cliente_id) }}">{{ lic.cliente_nome }}</a></td>
+                                <td><span class="badge text-bg-info">{{ lic.plano }}</span></td>
+                                <td>
+                                    {% if dias == 0 %}
+                                        <span class="badge text-bg-danger">Hoje</span>
+                                    {% elif dias == 1 %}
+                                        <span class="badge text-bg-warning">Amanha</span>
+                                    {% else %}
+                                        {{ dias }} dias
+                                    {% endif %}
+                                    <span class="text-muted small d-block">{{ lic.data_expiracao.strftime('%d/%m/%Y') }}</span>
+                                </td>
+                                <td class="text-end">
+                                    <a href="https://wa.me/?text=Ola {{ lic.cliente_nome }}, sua licenca vence em {{ dias }} dias. Vamos renovar?" target="_blank" class="btn btn-sm btn-success" title="WhatsApp">
+                                        <i class="bi bi-whatsapp"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="4" class="text-center text-muted py-4">Nenhuma licenca vencendo nesta semana.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-xl-5">
+        <section class="page-card p-3 h-100">
+            <h2 class="h5 mb-3">Resumo financeiro</h2>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Indicador</th>
+                            <th>Atual</th>
+                            <th>Anterior</th>
+                            <th>Crescimento</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Receita</td>
+                            <td>{{ finance.receita_mes_atual|currency_br }}</td>
+                            <td>{{ finance.receita_mes_anterior|currency_br }}</td>
+                            <td>{{ finance.crescimento_receita_percentual|percent_br }}</td>
+                        </tr>
+                        <tr>
+                            <td>Gastos</td>
+                            <td>{{ finance.gastos_mes_atual|currency_br }}</td>
+                            <td>{{ finance.gastos_mes_anterior|currency_br }}</td>
+                            <td>{{ (finance.gastos_mes_atual - finance.gastos_mes_anterior)|currency_br }}</td>
+                        </tr>
+                        <tr>
+                            <td>Lucro estimado</td>
+                            <td>{{ finance.lucro_estimado_mes_atual|currency_br }}</td>
+                            <td>{{ finance.lucro_estimado_mes_anterior|currency_br }}</td>
+                            <td>{{ finance.crescimento_lucro_percentual|percent_br }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "layout.html" %}
+{% block title %}Gerenciar Clientes{% endblock %}
+{% block content %}
+<h5 class="card-title">Gerenciar Clientes</h5>
+
+<form method="get" class="mb-3">
+    <div class="row g-2">
+        <div class="col-sm-5">
+            <input type="text" class="form-control" name="busca" placeholder="Buscar por Nome, CPF/CNPJ ou E-mail..." value="{{ termo_busca }}">
+        </div>
+        <div class="col-sm-3">
+            <select name="filtro_vencimento" class="form-select">
+                <option value="todos" {% if filtro_vencimento == 'todos' %}selected{% endif %}>Vencimento (Todos)</option>
+                <option value="proximo" {% if filtro_vencimento == 'proximo' %}selected{% endif %}>Vencendo em 30 dias</option>
+            </select>
+        </div>
+        <div class="col-sm-2">
+             <select name="ordem" class="form-select">
+                <option value="nome_asc" {% if ordem == 'nome_asc' %}selected{% endif %}>Ordem (A-Z)</option>
+                <option value="nome_desc" {% if ordem == 'nome_desc' %}selected{% endif %}>Ordem (Z-A)</option>
+                <option value="data_mod" {% if ordem == 'data_mod' %}selected{% endif %}>Mais Recentes</option>
+            </select>
+        </div>
+        <div class="col-sm-2">
+            <button class="btn btn-primary w-100" type="submit"><i class="bi bi-search"></i> Filtrar</button>
+        </div>
+    </div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle table-striped table-bordered">
+        <thead class="table-light">
+            <tr>
+                <th>Cliente</th>
+                <th>Documento</th>
+                <th>Licenças Ativas</th>
+                <th>Total de Licenças</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for cliente in clientes %}
+            <tr>
+                <td><strong>{{ cliente.nome }}</strong><br><small class="text-muted">{{ cliente.email or 'N/A' }}</small></td>
+                <td>{{ cliente.documento }} ({{ cliente.tipo_documento }})</td>
+                <td class="text-center"><span class="badge bg-success">{{ cliente.licencas_ativas or 0 }}</span></td>
+                <td class="text-center">{{ cliente.total_licencas }}</td>
+                <td>
+                    <a href="{{ url_for('detalhe_cliente', cliente_id=cliente.id) }}" class="btn btn-sm btn-outline-primary" title="Gerenciar Licenças">
+                        <i class="bi bi-pencil-fill"></i> Gerenciar
+                    </a>
+                    
+                    <form action="{{ url_for('apagar_cliente', cliente_id=cliente.id) }}" method="post" 
+                          onsubmit="return confirm('ATENÇÃO!\nTem certeza que deseja apagar {{ cliente.nome }}?\n\nTODAS as licenças deste cliente também serão apagadas PERMANENTEMENTE.');" 
+                          style="display: inline;">
+                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Apagar Cliente">
+                            <i class="bi bi-trash-fill"></i>
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="5" class="text-center text-muted">Nenhum cliente encontrado.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

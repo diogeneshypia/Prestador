@@ -1,0 +1,98 @@
+{% extends "layout.html" %}
+{% block title %}Receitas{% endblock %}
+{% block content %}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Receitas e pagamentos</h1>
+        <p class="text-muted mb-0">Lancamentos manuais usados no financeiro.</p>
+    </div>
+    <a href="{{ url_for('admin_payment_new') }}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Novo pagamento</a>
+</div>
+
+<section class="page-card p-3 mb-4">
+    <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label">De</label>
+            <input type="date" name="data_inicio" class="form-control" value="{{ filters.data_inicio }}">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Ate</label>
+            <input type="date" name="data_fim" class="form-control" value="{{ filters.data_fim }}">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Cliente</label>
+            <select name="cliente_id" class="form-select">
+                <option value="">Todos</option>
+                {% for cliente in clientes %}
+                    <option value="{{ cliente.id }}" {% if filters.cliente_id|string == cliente.id|string %}selected{% endif %}>{{ cliente.nome }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Status</label>
+            <select name="status" class="form-select">
+                <option value="">Todos</option>
+                {% for item in ['pago','pendente','cancelado'] %}
+                    <option value="{{ item }}" {% if filters.status == item %}selected{% endif %}>{{ item }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-1 d-grid">
+            <button class="btn btn-primary" type="submit" title="Filtrar"><i class="bi bi-search"></i></button>
+        </div>
+    </form>
+</section>
+
+<div class="metric-card p-3 mb-4">
+    <div class="text-muted small">Total do periodo</div>
+    <div class="h4 mb-0">{{ total|currency_br }}</div>
+</div>
+
+<section class="page-card p-0">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Descricao</th>
+                    <th>Cliente</th>
+                    <th>Data</th>
+                    <th>Metodo</th>
+                    <th>Status</th>
+                    <th class="text-end">Valor</th>
+                    <th class="text-end">Acoes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for payment in payments %}
+                    <tr>
+                        <td>
+                            <strong>{{ payment.descricao or 'Pagamento' }}</strong>
+                            {% if payment.referencia_externa %}<span class="d-block small text-muted">{{ payment.referencia_externa }}</span>{% endif %}
+                        </td>
+                        <td>
+                            {{ payment.cliente_nome or '-' }}
+                            {% if payment.chave_licenca %}<span class="d-block small text-muted">{{ payment.chave_licenca }}</span>{% endif %}
+                        </td>
+                        <td>{{ payment.data_pagamento.strftime('%d/%m/%Y') if payment.data_pagamento else '-' }}</td>
+                        <td>{{ payment.metodo or '-' }}</td>
+                        <td><span class="badge text-bg-{% if payment.status == 'pago' %}success{% elif payment.status == 'cancelado' %}danger{% else %}warning{% endif %}">{{ payment.status or 'pago' }}</span></td>
+                        <td class="text-end fw-semibold">{{ payment.valor|currency_br }}</td>
+                        <td class="text-end">
+                            <div class="btn-group btn-group-sm">
+                                <a href="{{ url_for('admin_payment_edit', payment_id=payment.id) }}" class="btn btn-outline-primary" title="Editar"><i class="bi bi-pencil"></i></a>
+                                <form method="post" action="{{ url_for('admin_payment_delete', payment_id=payment.id) }}" onsubmit="return confirm('Excluir este pagamento?');">
+                                    <button class="btn btn-outline-danger" type="submit" title="Excluir"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="7" class="text-center text-muted py-4">Nenhum pagamento cadastrado para o periodo.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% endblock %}

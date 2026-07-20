@@ -1,0 +1,10 @@
+{% extends "catalog/public_base.html" %}
+{% block title %}Catalogo - {{ catalogo.nome_loja }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h4 mb-0">Veiculos disponiveis</h2>
+    <span class="badge text-bg-light">{{ vehicles|length }} publicados</span>
+</div>
+{% set columns = 3 %}
+{% include "catalog/vehicle_grid.html" %}
+{% endblock %}

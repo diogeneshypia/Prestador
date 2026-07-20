@@ -1,0 +1,7 @@
+{% extends "catalog/public_base.html" %}
+{% block body_class %}minimal{% endblock %}
+{% block content %}
+<h2 class="h4 mb-3">Disponiveis</h2>
+{% set columns = 3 %}
+{% include "catalog/vehicle_grid.html" %}
+{% endblock %}

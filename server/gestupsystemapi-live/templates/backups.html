@@ -1,0 +1,76 @@
+{% extends "layout.html" %}
+{% block title %}Backups{% endblock %}
+{% block content %}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Backups</h1>
+        <p class="text-muted mb-0">Backup completo do banco, contratos e configuracoes importantes.</p>
+    </div>
+    <form method="post" action="{{ url_for('admin_backup_create') }}">
+        <button class="btn btn-primary" type="submit"><i class="bi bi-cloud-arrow-down"></i> Gerar backup completo</button>
+    </form>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <section class="page-card p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Arquivo</th>
+                            <th>Data</th>
+                            <th>Tipo</th>
+                            <th>Tamanho</th>
+                            <th>Hash</th>
+                            <th class="text-end">Acoes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for backup in backups %}
+                            <tr>
+                                <td>
+                                    <strong>{{ backup.nome_arquivo }}</strong>
+                                    <span class="d-block small text-muted">{{ backup.status }}</span>
+                                </td>
+                                <td>{{ backup.criado_em.strftime('%d/%m/%Y %H:%M') if backup.criado_em else '-' }}</td>
+                                <td><span class="badge text-bg-light">{{ backup.tipo }}</span></td>
+                                <td>{{ ((backup.tamanho_bytes or 0) / 1024 / 1024)|round(2) }} MB</td>
+                                <td><code class="small">{{ (backup.sha256 or '')[:16] }}{% if backup.sha256 %}...{% endif %}</code></td>
+                                <td class="text-end">
+                                    <a href="{{ url_for('admin_backup_download', backup_id=backup.id) }}" class="btn btn-sm btn-outline-success" title="Baixar"><i class="bi bi-download"></i></a>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="6" class="text-center text-muted py-4">Nenhum backup gerado.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-xl-4">
+        <section class="page-card p-3">
+            <h2 class="h5 mb-3">Restaurar backup</h2>
+            <div class="alert alert-warning small">
+                A restauracao cria um backup automatico antes de substituir dados atuais.
+            </div>
+            <form method="post" action="{{ url_for('admin_backup_restore') }}" enctype="multipart/form-data" class="vstack gap-3">
+                <div>
+                    <label class="form-label">Arquivo ZIP</label>
+                    <input type="file" name="backup_zip" class="form-control" accept=".zip" required>
+                </div>
+                <div>
+                    <label class="form-label">Confirmacao</label>
+                    <textarea class="form-control small" rows="3" readonly>{{ confirmation_text }}</textarea>
+                    <input type="text" name="confirmation" class="form-control mt-2" placeholder="Cole a frase de confirmacao" required>
+                </div>
+                <button class="btn btn-danger" type="submit" onclick="return confirm('Restaurar este backup agora?');"><i class="bi bi-arrow-counterclockwise"></i> Restaurar</button>
+            </form>
+        </section>
+    </div>
+</div>
+
+{% endblock %}

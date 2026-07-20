@@ -10,6 +10,7 @@ import '../repositories/app_repository.dart';
 import '../services/pdf_service.dart';
 import '../services/subscription_service.dart';
 import '../utils/app_formatters.dart';
+import '../utils/app_responsive.dart';
 import '../widgets/common_widgets.dart';
 
 class ReportsScreen extends StatefulWidget {
@@ -38,6 +39,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final res = AppResponsive(context);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Relatórios'),
@@ -62,7 +64,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           }
           final data = snapshot.data!;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+            padding: res.screenPadding,
             children: [
               Row(
                 children: [
@@ -73,7 +75,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       label: Text(AppFormatters.date(_start)),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: res.spacingMd),
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () => _pickDate(false),
@@ -83,7 +85,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: res.spacingLg),
               LayoutBuilder(
                 builder: (context, constraints) {
                   final columns = constraints.maxWidth > 700 ? 4 : 2;

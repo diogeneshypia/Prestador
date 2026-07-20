@@ -1,0 +1,12 @@
+{% extends "catalog/public_base.html" %}
+{% block body_class %}commercial{% endblock %}
+{% block content %}
+<section class="row align-items-center mb-4">
+    <div class="col-lg-8">
+        <h2 class="h3 mb-2">Oportunidades prontas para venda</h2>
+        <p class="text-muted mb-0">Consulte disponibilidade e condicoes pelo WhatsApp.</p>
+    </div>
+</section>
+{% set columns = 3 %}
+{% include "catalog/vehicle_grid.html" %}
+{% endblock %}

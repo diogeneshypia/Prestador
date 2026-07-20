@@ -7,6 +7,7 @@ import '../services/attachment_service.dart';
 import '../services/location_service.dart';
 import '../utils/app_formatters.dart';
 import '../utils/app_launchers.dart';
+import '../utils/app_responsive.dart';
 import '../widgets/common_widgets.dart';
 import 'contacts_screen.dart';
 import 'work_orders_screen.dart';
@@ -31,6 +32,7 @@ class _AgendaScreenState extends State<AgendaScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final res = AppResponsive(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Agenda')),
       floatingActionButton: FloatingActionButton.extended(
@@ -49,7 +51,7 @@ class _AgendaScreenState extends State<AgendaScreen> {
               .where((visit) => isSameDay(visit.scheduledAt, _selectedDay))
               .toList();
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+            padding: res.screenPadding,
             children: [
               Card(
                 child: TableCalendar<ScheduledVisit>(
@@ -90,7 +92,7 @@ class _AgendaScreenState extends State<AgendaScreen> {
               else
                 ...selectedVisits.map(
                   (visit) => Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
+                    padding: EdgeInsets.only(bottom: res.spacingSm),
                     child: _VisitCard(
                       visit: visit,
                       onEdit: () => _openForm(visit),
@@ -239,16 +241,17 @@ class _VisitCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final res = AppResponsive(context);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: res.cardPadding,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 const Icon(Icons.event_note_outlined),
-                const SizedBox(width: 10),
+                SizedBox(width: res.spacingSm),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -312,12 +315,12 @@ class _VisitCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: res.spacingMd),
             Text(visit.serviceType),
             if (visit.description.isNotEmpty) Text(visit.description),
-            const SizedBox(height: 8),
+            SizedBox(height: res.spacingMd),
             Wrap(
-              spacing: 8,
+              spacing: res.spacingMd,
               children: [
                 IconButton.filledTonal(
                   tooltip: 'Ligar',
@@ -408,6 +411,7 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final res = AppResponsive(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.visit == null ? 'Nova visita' : 'Editar visita'),
@@ -422,7 +426,7 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+          padding: res.screenPadding,
           children: [
             ListTile(
               leading: const Icon(Icons.schedule),
@@ -431,7 +435,7 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
               trailing: const Icon(Icons.edit_calendar),
               onTap: _pickDateTime,
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: res.spacingMd),
             TextFormField(
               controller: _client,
               decoration: const InputDecoration(
@@ -442,7 +446,7 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                   ? 'Informe o cliente.'
                   : null,
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: res.spacingLg),
             TextFormField(
               controller: _phone,
               decoration: const InputDecoration(
@@ -455,7 +459,7 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                   ? null
                   : 'Telefone deve ter DDD.',
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: res.spacingLg),
             TextFormField(
               controller: _whatsapp,
               decoration: const InputDecoration(
@@ -468,7 +472,7 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                   ? null
                   : 'WhatsApp deve ter DDD.',
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: res.spacingLg),
             TextFormField(
               controller: _address,
               decoration: const InputDecoration(
@@ -476,7 +480,7 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                 prefixIcon: Icon(Icons.home_outlined),
               ),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: res.spacingLg),
             TextFormField(
               controller: _zipCode,
               decoration: const InputDecoration(
@@ -490,7 +494,7 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                   ? null
                   : 'CEP incompleto.',
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: res.spacingLg),
             TextFormField(
               controller: _map,
               decoration: const InputDecoration(
@@ -498,10 +502,10 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                 prefixIcon: Icon(Icons.location_on_outlined),
               ),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: res.spacingMd),
             Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: res.spacingMd,
+              runSpacing: res.spacingMd,
               children: [
                 OutlinedButton.icon(
                   onPressed: () => AppLaunchers.maps(
@@ -517,7 +521,7 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: res.spacingLg),
             TextFormField(
               controller: _serviceType,
               decoration: const InputDecoration(
@@ -528,7 +532,7 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
                   ? 'Informe o serviço.'
                   : null,
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: res.spacingLg),
             DropdownButtonFormField<String>(
               initialValue: _status,
               decoration: const InputDecoration(
@@ -554,7 +558,7 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
               onChanged: (value) =>
                   setState(() => _status = value ?? 'agendada'),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: res.spacingLg),
             TextFormField(
               controller: _description,
               decoration: const InputDecoration(
@@ -564,7 +568,7 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
               minLines: 3,
               maxLines: 5,
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: res.spacingLg),
             TextFormField(
               controller: _notes,
               decoration: const InputDecoration(
@@ -575,7 +579,7 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
               maxLines: 5,
             ),
             if (widget.attachmentService != null) ...[
-              const SizedBox(height: 16),
+              SizedBox(height: res.spacingXl),
               OutlinedButton.icon(
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute(
@@ -597,7 +601,7 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(res.spacingXl),
           child: FilledButton.icon(
             onPressed: _save,
             icon: const Icon(Icons.save),

@@ -1,0 +1,10 @@
+{% extends "catalog/public_base.html" %}
+{% block body_class %}compact{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h4 mb-0">Grade compacta</h2>
+    <span class="text-muted small">{{ vehicles|length }} veiculos</span>
+</div>
+{% set columns = 4 %}
+{% include "catalog/vehicle_grid.html" %}
+{% endblock %}

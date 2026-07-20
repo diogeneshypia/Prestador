@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/app_models.dart';
 import '../repositories/app_repository.dart';
 import '../utils/app_formatters.dart';
+import '../utils/app_responsive.dart';
 import '../widgets/common_widgets.dart';
 
 class ServicesScreen extends StatefulWidget {
@@ -25,6 +26,7 @@ class _ServicesScreenState extends State<ServicesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final res = AppResponsive(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Serviços pré-cadastrados')),
       floatingActionButton: FloatingActionButton.extended(
@@ -56,9 +58,9 @@ class _ServicesScreenState extends State<ServicesScreen> {
                   );
                 }
                 return ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                  padding: res.screenPadding,
                   itemCount: services.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 6),
+                  separatorBuilder: (_, _) => SizedBox(height: res.spacingSm),
                   itemBuilder: (context, index) {
                     final service = services[index];
                     return Card(
@@ -178,6 +180,7 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
   Widget build(BuildContext context) {
     final price = AppFormatters.parseCurrency(_price.text);
     final profit = price - _cost;
+    final res = AppResponsive(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.service == null ? 'Novo serviço' : 'Editar serviço'),
@@ -192,7 +195,7 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+          padding: res.screenPadding,
           children: [
             TextFormField(
               controller: _name,
@@ -204,7 +207,7 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
                   ? 'Informe o serviço.'
                   : null,
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: res.spacingLg),
             TextFormField(
               controller: _description,
               decoration: const InputDecoration(
@@ -214,7 +217,7 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
               minLines: 3,
               maxLines: 5,
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: res.spacingLg),
             Row(
               children: [
                 Expanded(
@@ -228,7 +231,7 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
                     onChanged: (_) => setState(() {}),
                   ),
                 ),
-                const SizedBox(width: 12),
+                SizedBox(width: res.spacingLg),
                 Expanded(
                   child: TextFormField(
                     controller: _duration,
@@ -241,7 +244,7 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: res.spacingLg),
             TextFormField(
               controller: _category,
               decoration: const InputDecoration(
@@ -249,7 +252,7 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
                 prefixIcon: Icon(Icons.category_outlined),
               ),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: res.spacingXl),
             SectionHeader(
               title: 'Materiais padrão',
               subtitle:
@@ -284,7 +287,7 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
                   ),
                 ),
               ),
-            const SizedBox(height: 12),
+            SizedBox(height: res.spacingLg),
             TextFormField(
               controller: _notes,
               decoration: const InputDecoration(
@@ -299,7 +302,7 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(res.spacingXl),
           child: FilledButton.icon(
             onPressed: _save,
             icon: const Icon(Icons.save),
@@ -346,7 +349,7 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
                   () => selectedId = value ?? materials.first.id,
                 ),
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: AppResponsive(context).spacingLg),
               TextField(
                 controller: quantity,
                 decoration: const InputDecoration(

@@ -1,0 +1,63 @@
+{% extends "layout.html" %}
+{% block title %}{% if expense %}Editar gasto{% else %}Novo gasto{% endif %}{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 mb-1">{% if expense %}Editar gasto{% else %}Novo gasto{% endif %}</h1>
+        <p class="text-muted mb-0">Registre despesas para compor o lucro estimado.</p>
+    </div>
+    <a href="{{ url_for('admin_expenses') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Voltar</a>
+</div>
+
+<section class="page-card p-4">
+    <form method="post" class="row g-3">
+        <div class="col-md-8">
+            <label class="form-label">Descricao</label>
+            <input type="text" name="descricao" class="form-control" value="{{ expense.descricao if expense else '' }}" required>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Categoria</label>
+            <select name="categoria" class="form-select">
+                {% for category in categorias_expense %}
+                    <option value="{{ category }}" {% if expense and expense.categoria == category %}selected{% endif %}>{{ category }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Valor</label>
+            <div class="input-group">
+                <span class="input-group-text">R$</span>
+                <input type="text" name="valor" class="form-control" value="{{ expense.valor if expense else '' }}" required>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Data</label>
+            <input type="date" name="data_gasto" class="form-control" value="{{ expense.data_gasto if expense else modules.datetime.date.today() }}" required>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Frequencia</label>
+            <select name="frequencia" class="form-select">
+                {% for item in ['unico','mensal','anual','outro'] %}
+                    <option value="{{ item }}" {% if expense and expense.frequencia == item %}selected{% endif %}>{{ item }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <div class="form-check mt-4 pt-2">
+                <input class="form-check-input" type="checkbox" value="1" name="recorrente" id="recorrente" {% if expense and expense.recorrente %}checked{% endif %}>
+                <label class="form-check-label" for="recorrente">Gasto recorrente</label>
+            </div>
+        </div>
+        <div class="col-12">
+            <label class="form-label">Observacoes</label>
+            <textarea name="observacoes" rows="4" class="form-control">{{ expense.observacoes if expense else '' }}</textarea>
+        </div>
+        <div class="col-12 d-flex gap-2">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check2"></i> Salvar</button>
+            <a href="{{ url_for('admin_expenses') }}" class="btn btn-outline-secondary">Cancelar</a>
+        </div>
+    </form>
+</section>
+
+{% endblock %}
